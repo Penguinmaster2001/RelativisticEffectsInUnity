@@ -1,5 +1,5 @@
 
-using UnityEngine;
+using Unity.Mathematics;
 
 
 
@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 public class Flat : IMetric
 {
-    public Matrix4x4 Metric(Vector4 x)
+    public double4x4 Metric(double4 x)
         => new(
             new(-1.0f, 0.0f, 0.0f, 0.0f),
             new( 0.0f, 1.0f, 0.0f, 0.0f),
@@ -19,9 +19,9 @@ public class Flat : IMetric
 
 
 
-    public Matrix4x4 InverseMetric(Vector4 x) => Metric(x);
+    public double4x4 InverseMetric(double4 x) => Metric(x);
 
 
 
-    public Vector4 MomentumDerivative(Vector4 x, Vector4 p) => Vector4.zero;
+    public double4 MomentumDerivative(double4 x, double4 p) => double4.zero;
 }

@@ -6,7 +6,7 @@ using UnityEngine;
 
 
 // https://github.com/Penguinmaster2001/HamiltonianSolver/blob/main/hamiltonian_solver/src/equation/general_relativity.rs
-public class RelativisticSystem : MonoBehaviour
+public partial class RelativisticSystem : MonoBehaviour
 {
     public IHamiltonianIntegrator Integrator;
     public CentralBody CentralBody;
@@ -22,10 +22,17 @@ public class RelativisticSystem : MonoBehaviour
 
     private void Start()
     {
-        Integrator = new GaussLegendre4Integrator();
+        Integrator ??= new ImplicitMidpointIntegrator();
         UpdateMetric();
 
-        Bodies = Spawner.SpawnBodies(Metric);
+        if (Spawner == null)
+        {
+            Debug.LogError($"{nameof(RelativisticSystem)}: Spawner is not assigned.", this);
+            enabled = false;
+            return;
+        }
+
+        Bodies = Spawner.SpawnBodies(Metric) ?? new List<RelativisticBody>();
         BodyStates = Bodies.Select(b => b.Trajectory.Current).ToArray();
     }
 
@@ -33,30 +40,43 @@ public class RelativisticSystem : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (Integrator == null || Bodies == null || BodyStates == null) return;
+
+        int count = Mathf.Min(Bodies.Count, BodyStates.Length);
+        if (count == 0) return;
+
         SimulationDriver.AdvanceFrame(
             Time.fixedDeltaTime,
             0,
             BodyStates,
             (dt) =>
-        {
-            for (int i = 0; i < Bodies.Count; i++)
             {
-                BodyStates[i] = KickDriftSolver.StepKickDriftKick(
-                    i,
-                    Bodies[i].Trajectory.Current,
-                    grSystem,
-                    Integrator,
-                    null,
-                    Metric,
-                    dt);
-            }
-        });
+                if (UseBurstSolver)
+                {
+                    StepAllBodiesBurst(dt, count);
+                }
+                else
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        BodyStates[i] = KickDriftSolver.StepKickDriftKick(
+                            i,
+                            Bodies[i].Trajectory.Current,
+                            grSystem,
+                            Integrator,
+                            null,
+                            Metric,
+                            dt);
+                    }
+                }
+            });
 
-        for (int i = 0; i < Bodies.Count; i++)
+        for (int i = 0; i < count; i++)
         {
             Bodies[i].PushState(BodyStates[i]);
         }
     }
+
 
 
 
@@ -73,17 +93,5 @@ public class RelativisticSystem : MonoBehaviour
         }
 
         grSystem = new(Metric);
-    }
-
-
-
-    public BodyDerivatives Rhs(BodyState state)
-    {
-        var g_inv = Metric.InverseMetric(state.Position);
-
-        var dq = g_inv * state.Momentum;
-        var dp = Metric.MomentumDerivative(state.Position, state.Momentum);
-
-        return new(dq, dp);
     }
 }

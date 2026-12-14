@@ -1,36 +1,36 @@
 
 using System;
-using UnityEngine;
 
 
 
 public class SimulationClockDriver
 {
-    public float BaseTimeScale = 15.0f;      // sim-time units per real second at 1x warp
-    public float TimeWarp = 20.0f;            // player-controlled warp multiplier
-    public float FixedCoordDt = 0.1f;       // fixed symplectic step in global coordinate t
-    public float MaxTimeDilation = 50.0f;    // clamps u^0 so dtau/dt -> 0 won't freeze the frame
-    public int MaxSubstepsPerFrame = 64;     // safety cap for Unity frame budget
-    public bool TieToPlayerClock = false;     // toggle between player tau and global t
+    public double BaseTimeScale = 10.0;
+    public double TimeWarp = 5000.0;
+    public double FixedCoordDt = 5.0;
+    public double MaxTimeDilation = 50.0;
+    public int MaxSubstepsPerFrame = 128;
+    public bool TieToPlayerClock = false;
 
-    public float GlobalCoordTime { get; private set; }
-    private float _clockAccumulator;
+    public double GlobalCoordTime { get; private set; }
+    private double _clockAccumulator;
 
 
 
-    public void AdvanceFrame(float realDeltaTime, int playerIndex, PhaseState[] bodies, Action<float> stepAllBodies)
+    public void AdvanceFrame(double realDeltaTime, int playerIndex, PhaseState[] bodies, Action<double> stepAllBodies)
     {
-        float targetStep = realDeltaTime * BaseTimeScale * TimeWarp;
+        var targetStep = realDeltaTime * BaseTimeScale * TimeWarp;
         _clockAccumulator += targetStep;
 
-        int steps = 0;
-        while (_clockAccumulator >= 1e-6f && steps < MaxSubstepsPerFrame)
+        var steps = 0;
+        while (_clockAccumulator >= 1e-9 && steps < MaxSubstepsPerFrame)
         {
-            if (TieToPlayerClock)
+            if (TieToPlayerClock && bodies != null && playerIndex >= 0 && playerIndex < bodies.Length)
             {
-                float u0Player = bodies[playerIndex].p[0] / bodies[playerIndex].mass;
-                float clampedU0 = Mathf.Clamp(u0Player, 1.0f, MaxTimeDilation);
-                float dTauThisStep = FixedCoordDt / clampedU0;
+                var player = bodies[playerIndex];
+                var u0Player = player.mass > 1e-9 ? player.p.x / player.mass : 1.0;
+                var clampedU0 = Math.Clamp(u0Player, 1.0, MaxTimeDilation);
+                var dTauThisStep = FixedCoordDt / clampedU0;
 
                 if (_clockAccumulator < dTauThisStep) break;
 
@@ -50,10 +50,9 @@ public class SimulationClockDriver
             steps++;
         }
 
-        // Prevent runaway backlog if MaxSubstepsPerFrame was hit
         if (steps == MaxSubstepsPerFrame)
         {
-            _clockAccumulator = 0.0f;
+            _clockAccumulator = 0.0;
         }
     }
 }

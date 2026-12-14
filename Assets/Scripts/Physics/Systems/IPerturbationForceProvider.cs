@@ -1,5 +1,5 @@
 
-using UnityEngine;
+using Unity.Mathematics;
 
 
 
@@ -9,5 +9,5 @@ public interface IPerturbationForceProvider
     /// Computes 3D Cartesian spatial force (Fx, Fy, Fz) on body i
     /// from smaller-body Newtonian gravity and nonconservative thrust.
     /// </summary>
-    Vector3 ComputeCartesianForce(int bodyIndex, in PhaseState state);
+    double3 ComputeCartesianForce(int bodyIndex, in PhaseState state);
 }

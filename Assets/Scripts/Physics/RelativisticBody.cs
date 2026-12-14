@@ -10,10 +10,10 @@ public class RelativisticBody : MonoBehaviour
 
 
 
-
     private void Update()
     {
-        transform.position = Trajectory.Current.q.Space();
+        var q = Trajectory.Current.q;
+        transform.position = new Vector3((float)q.y, (float)q.z, (float)q.w);
     }
 
 

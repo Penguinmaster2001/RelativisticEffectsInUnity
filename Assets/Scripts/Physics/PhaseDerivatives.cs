@@ -1,14 +1,14 @@
 
 using System;
-using UnityEngine;
+using Unity.Mathematics;
 
 
 
 [Serializable]
 public struct PhaseDerivatives
 {
-    public Vector4 dq;
-    public Vector4 dp;
-    public float dt;
-    public float dtau;
+    public double4 dq;
+    public double4 dp;
+    public double dt;
+    public double dtau;
 }

@@ -1,6 +1,5 @@
 
-using System;
-using UnityEngine;
+using Unity.Mathematics;
 
 
 
@@ -9,52 +8,57 @@ public static class KickDriftSolver
     /// <summary>
     /// Applies a momentum kick over coordinate-time interval deltaT
     /// from a 3D Cartesian force (Newtonian perturbation + thrust).
+    /// double4x4 is column-major: m[col][row] (c0..c3 are columns 0..3).
     /// </summary>
     public static void ApplyKick(
         ref PhaseState state,
-        in Matrix4x4 metricCovariant, // g_uv
-        in Matrix4x4 metricInverse,   // g^uv
-        Vector3 forceCart,
-        float deltaT)
+        in double4x4 metricCovariant,
+        in double4x4 metricInverse,
+        double3 forceCart,
+        double deltaT)
     {
-        if (Mathf.Approximately(deltaT, 0.0f) || forceCart.sqrMagnitude == 0.0f) return;
+        if (math.abs(deltaT) < 1e-12 || math.lengthsq(forceCart) == 0.0) return;
 
-        float invMass = 1.0f / Mathf.Max(state.mass, 1e-6f);
+        var invMass = 1.0 / math.max(state.mass, 1e-9);
 
         // u^u = (1/m) * g^uv * p_v
-        Vector4 uContra = metricInverse * state.p * invMass;
+        var uContra = math.mul(metricInverse, state.p) * invMass;
 
-        // Avoid division by zero near horizon/degenerate u^0
-        float u0 = Mathf.Abs(uContra.x) < 1e-6f
-            ? (uContra.x >= 0.0f ? 1e-6f : -1e-6f)
+        var u0 = math.abs(uContra.x) < 1e-9
+            ? (uContra.x >= 0.0 ? 1e-9 : -1e-9)
             : uContra.x;
 
         // u_v = (1/m) * p_v (covariant 4-velocity)
-        Vector4 uCo = state.p * invMass;
+        var uCo = state.p * invMass;
 
-        // f_i = (g_ij - (g_i0 * u_j) / u^0) * F^j
-        float fx = forceCart.x;
-        float fy = forceCart.y;
-        float fz = forceCart.z;
+        var fx = forceCart.x;
+        var fy = forceCart.y;
+        var fz = forceCart.z;
 
-        float f_x = (metricCovariant.m11 - metricCovariant.m10 * uCo.y / u0) * fx
-                  + (metricCovariant.m12 - metricCovariant.m10 * uCo.z / u0) * fy
-                  + (metricCovariant.m13 - metricCovariant.m10 * uCo.w / u0) * fz;
+        // Row r, Col c in double4x4 is metricCovariant[c][r]
+        // g_10 = c0.y, g_11 = c1.y, g_12 = c2.y, g_13 = c3.y
+        var g10 = metricCovariant.c0.y;
+        var g20 = metricCovariant.c0.z;
+        var g30 = metricCovariant.c0.w;
 
-        float f_y = (metricCovariant.m21 - metricCovariant.m20 * uCo.y / u0) * fx
-                  + (metricCovariant.m22 - metricCovariant.m20 * uCo.z / u0) * fy
-                  + (metricCovariant.m23 - metricCovariant.m20 * uCo.w / u0) * fz;
+        var f_x = (metricCovariant.c1.y - g10 * uCo.y / u0) * fx
+                + (metricCovariant.c2.y - g10 * uCo.z / u0) * fy
+                + (metricCovariant.c3.y - g10 * uCo.w / u0) * fz;
 
-        float f_z = (metricCovariant.m31 - metricCovariant.m30 * uCo.y / u0) * fx
-                  + (metricCovariant.m32 - metricCovariant.m30 * uCo.z / u0) * fy
-                  + (metricCovariant.m33 - metricCovariant.m30 * uCo.w / u0) * fz;
+        var f_y = (metricCovariant.c1.z - g20 * uCo.y / u0) * fx
+                + (metricCovariant.c2.z - g20 * uCo.z / u0) * fy
+                + (metricCovariant.c3.z - g20 * uCo.w / u0) * fz;
+
+        var f_z = (metricCovariant.c1.w - g30 * uCo.y / u0) * fx
+                + (metricCovariant.c2.w - g30 * uCo.z / u0) * fy
+                + (metricCovariant.c3.w - g30 * uCo.w / u0) * fz;
 
         // f_0 = -(u^i * f_i) / u^0 so u^mu * f_mu = 0
-        float f_0 = -(uContra.y * f_x + uContra.z * f_y + uContra.w * f_z) / u0;
+        var f_0 = -(uContra.y * f_x + uContra.z * f_y + uContra.w * f_z) / u0;
 
         // dp_mu = f_mu * (dtau / dt) * dt = f_mu * (1 / u^0) * dt
-        float scale = deltaT / u0;
-        state.p += new Vector4(f_0, f_x, f_y, f_z) * scale;
+        var scale = deltaT / u0;
+        state.p += new double4(f_0, f_x, f_y, f_z) * scale;
     }
 
 
@@ -69,16 +73,16 @@ public static class KickDriftSolver
         IHamiltonianIntegrator driftIntegrator,
         IPerturbationForceProvider perturbations,
         IMetric metric,
-        float dt)
+        double dt)
     {
         var state = initialState;
-        var halfDt = 0.5f * dt;
+        var halfDt = 0.5 * dt;
 
         // 1. First half-kick
         var (gCov1, gInv1) = metric.FullMetric(state.q);
         var force1 = perturbations != null
             ? perturbations.ComputeCartesianForce(bodyIndex, in state)
-            : Vector3.zero;
+            : double3.zero;
         ApplyKick(ref state, in gCov1, in gInv1, force1, halfDt);
 
         // 2. Drift under central body geodesic Hamiltonian
@@ -89,14 +93,14 @@ public static class KickDriftSolver
         var (gCov2, gInv2) = metric.FullMetric(state.q);
         var force2 = perturbations != null
             ? perturbations.ComputeCartesianForce(bodyIndex, in state)
-            : Vector3.zero;
+            : double3.zero;
         ApplyKick(ref state, in gCov2, in gInv2, force2, halfDt);
 
         // 4. Accumulate proper time dtau = dt / u^0 (clamped >= 0)
-        var invMass = 1.0f / Mathf.Max(state.mass, 1e-6f);
-        var u0 = (gInv2 * state.p * invMass).x;
+        var invMass = 1.0f / math.max(state.mass, 1e-6f);
+        var u0 = (math.mul(gInv2, state.p) * invMass).x;
         var dTau = u0 > 1e-6f ? (dt / u0) : 0.0f;
-        state.tau += Mathf.Max(0.0f, dTau);
+        state.tau += math.max(0.0f, dTau);
 
         return state;
     }

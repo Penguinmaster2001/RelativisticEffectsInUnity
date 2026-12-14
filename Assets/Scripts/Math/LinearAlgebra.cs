@@ -1,4 +1,5 @@
 
+using Unity.Mathematics;
 using UnityEngine;
 
 
@@ -20,6 +21,11 @@ public static class LinearAlgebra
 
 
     public static Vector3 Space(this Vector4 v)
+        => new(v[1], v[2], v[3]);
+
+
+
+    public static double3 Space(this double4 v)
         => new(v[1], v[2], v[3]);
 
 

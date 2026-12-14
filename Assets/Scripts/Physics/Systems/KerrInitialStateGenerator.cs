@@ -1,5 +1,4 @@
-
-using UnityEngine;
+using Unity.Mathematics;
 
 
 
@@ -7,26 +6,20 @@ public static class KerrInitialStateGenerator
 {
     public struct OrbitInitParams
     {
-        public float BodyMass;          // m
-        public float RadiusR0;          // Boyer-Lindquist / ellipsoidal radius r0 (e.g. 10f * M)
-        public float InclinationRad;    // angle relative to equatorial plane (0 = prograde equatorial)
-        public float AzimuthRad;        // starting azimuthal angle phi0
-        public float SpeedScale;        // eccentricity-like around ~1.0f (e.g. 0.85f .. 1.10f)
-        public float RadialSpeedOffset; // radial velocity
-        public float StartTimeT;        // initial coordinate time t0
-
-
+        public double BodyMass;
+        public double RadiusR0;
+        public double InclinationRad;
+        public double AzimuthRad;
+        public double SpeedScale;
+        public double RadialSpeedOffset;
+        public double StartTimeT;
 
         public override readonly string ToString()
             => $"OrbitInitParams(BodyMass: {BodyMass}, RadiusR0: {RadiusR0}, InclinationRad: {InclinationRad}, AzimuthRad: {AzimuthRad}, SpeedScale: {SpeedScale}, RadialSpeedOffset: {RadialSpeedOffset}, StartTimeT: {StartTimeT})";
     }
 
-    
 
-    /// <summary>
-    /// Generates a mass-shell PhaseState for a bound, inclined orbit in Kerr-Schild coordinates.
-    /// Returns false if the requested speed is superluminal (A >= 0) or unbound (-u_t >= 1).
-    /// </summary>
+
     public static bool TryCreateBoundInclinedState(
         in Kerr metric,
         in OrbitInitParams parms,
@@ -35,83 +28,71 @@ public static class KerrInitialStateGenerator
     {
         state = default;
         reason = string.Empty;
-        bool success = true;
 
-        var M = Mathf.Max(metric.Mass, 1e-6f);
+        var M = math.max(metric.Mass, 1e-9);
         var a = metric.Spin;
-        var m = Mathf.Max(parms.BodyMass, 1e-6f);
-        var r0 = Mathf.Max(parms.RadiusR0, 1.01f * M);
+        var m = math.max(parms.BodyMass, 1e-9);
+        var r0 = math.max(parms.RadiusR0, 2.0 * M);
 
-        // Polar angle theta = pi/2 - inclination so inclination = 0 lies in the xy plane
-        var theta0 = 0.5f * Mathf.PI - parms.InclinationRad;
-        var sinTheta = Mathf.Sin(theta0);
-        var cosTheta = Mathf.Cos(theta0);
-        var sinPhi = Mathf.Sin(parms.AzimuthRad);
-        var cosPhi = Mathf.Cos(parms.AzimuthRad);
+        var theta0 = 0.5 * math.PI - parms.InclinationRad;
+        var sinTheta = math.sin(theta0);
+        var cosTheta = math.cos(theta0);
+        var sinPhi = math.sin(parms.AzimuthRad);
+        var cosPhi = math.cos(parms.AzimuthRad);
 
-        var r2PlusA2 = r0 * r0 + a * a;
-        var sqrtR2A2 = Mathf.Sqrt(Mathf.Max(0.0f, r2PlusA2));
+        var sqrtR2A2 = math.sqrt(math.max(0.0, r0 * r0 + a * a));
 
-        // 1. Position in Kerr-Schild Cartesian coordinates
-        var pos3 = new Vector3(
+        var pos3 = new double3(
             sqrtR2A2 * sinTheta * cosPhi,
             sqrtR2A2 * sinTheta * sinPhi,
             r0 * cosTheta
         );
-        var q0 = new Vector4(parms.StartTimeT, pos3.x, pos3.y, pos3.z);
+        var q0 = new double4(parms.StartTimeT, pos3.x, pos3.y, pos3.z);
 
-        // 2. Tangential speed scale & inclined unit tangent direction
-        var safeDenom = Mathf.Max(r0 - M, 0.1f * M);
-        var vMag = parms.SpeedScale * Mathf.Sqrt(M / safeDenom);
+        // Tangential speed scale using a conservative bound reference speed
+        var safeDenom = math.max(r0 - 2.0 * M, 0.5 * M);
+        var vMag = parms.SpeedScale * math.sqrt(M / safeDenom);
 
-        var rHat = pos3.magnitude > 1e-6f ? pos3.normalized : new Vector3(1.0f, 0.0f, 0.0f);
-        var ePhi = new Vector3(-sinPhi, cosPhi, 0.0f);
+        // Build an orthonormal basis (rHat, u1, u2) so inclination never leaks radial velocity
+        var rLen = math.length(pos3);
+        var rHat = rLen > 1e-9 ? pos3 / rLen : new double3(1.0, 0.0, 0.0);
 
-        var cosInc = Mathf.Cos(parms.InclinationRad);
-        var sinInc = Mathf.Sin(parms.InclinationRad);
-        var crossTilt = Vector3.Cross(rHat, ePhi);
-        var tangentRaw = cosInc * ePhi + sinInc * crossTilt;
+        var refAxis = math.abs(math.dot(rHat, new double3(0.0, 0.0, 1.0))) > 0.95
+            ? new double3(1.0, 0.0, 0.0)
+            : new double3(0.0, 0.0, 1.0);
 
-        if (tangentRaw.sqrMagnitude < 1e-8f)
-            tangentRaw = ePhi;
+        var u1 = math.normalize(math.cross(refAxis, rHat));
+        var u2 = math.cross(rHat, u1);
 
-        var tangentHat = tangentRaw.normalized;
+        var cosInc = math.cos(parms.InclinationRad);
+        var sinInc = math.sin(parms.InclinationRad);
+        var tangentHat = math.normalize(cosInc * u1 + sinInc * u2);
+
         var vel3 = vMag * tangentHat + parms.RadialSpeedOffset * rHat;
 
-        // 3. Evaluate g_uv(q0) and solve g_uv * u^u * u^v = -1 for u^t
-        // With u^u = u^t * (1, vx, vy, vz): A * (u^t)^2 = -1
         var g = metric.Metric(q0);
+        var v4 = new double4(1.0, vel3.x, vel3.y, vel3.z);
 
-        var vx = vel3.x;
-        var vy = vel3.y;
-        var vz = vel3.z;
+        // A = g_uv * (1, v^i) * (1, v^j) < 0 for a timelike worldline
+        var gv = math.mul(g, v4);
+        var A = math.dot(v4, gv);
 
-        var A =
-            g.m00
-            + 2.0f * (g.m01 * vx + g.m02 * vy + g.m03 * vz)
-            + g.m11 * vx * vx + g.m22 * vy * vy + g.m33 * vz * vz
-            + 2.0f * (g.m12 * vx * vy + g.m13 * vx * vz + g.m23 * vy * vz);
-
-        if (A >= -1e-6f)
+        if (A >= -1e-9)
         {
-            reason = "Requested velocity is too fast for a timelike state at this radius (A >= 0).";
-            success =  false;
+            reason = $"Requested velocity is too fast for a timelike state at this radius (A = {A:G4}).";
+            return false;
         }
 
-        var ut = 1.0f / Mathf.Sqrt(-A);
-        var uContra = new Vector4(ut, ut * vx, ut * vy, ut * vz);
+        var ut = 1.0 / math.sqrt(-A);
+        var uContra = ut * v4;
+        var p0 = m * math.mul(g, uContra);
 
-        // 4. Lower index to get covariant momentum p_u = m * g_uv * u^v
-        var p0 = m * (g * uContra);
-        // var p0 = g * uContra;
-
-        // Specific energy E = -u_t = -p_t / m; bound orbits in flat asymptotics have E < 1
+        // Specific energy E = -u_t = -p_t / m; require E < 1 for bound orbits
         var specificEnergy = -p0.x / m;
-        // var specificEnergy = -p0.x;
-        if (specificEnergy >= 1.0f)
+        if (specificEnergy >= 1.0)
         {
-            reason = $"Orbit has specific energy E = {specificEnergy:F3} >= 1 (unbound/escaping). Lower SpeedScale or increase RadiusR0.";
-            success =  false;
+            reason = $"Orbit has specific energy E = {specificEnergy:F4} >= 1 (unbound/escaping).";
+            return false;
         }
 
         state = new PhaseState
@@ -119,10 +100,10 @@ public static class KerrInitialStateGenerator
             q = q0,
             p = p0,
             t = parms.StartTimeT,
-            tau = 0.0f,
+            tau = 0.0,
             mass = m
         };
 
-        return success;
+        return true;
     }
 }
