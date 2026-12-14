@@ -50,13 +50,12 @@ public sealed class GaussLegendre4Integrator : IHamiltonianIntegrator
             k1 = k1Next;
             k2 = k2Next;
 
-            if (diff < Tolerance)
-                break;
+            if (diff < Tolerance) break;
         }
 
         PhaseState result = state;
-        result.q = state.q + 0.5f * (k1.dq + k2.dq) * step;
-        result.p = state.p + 0.5f * (k1.dp + k2.dp) * step;
+        result.q = state.q + 0.5f * step * (k1.dq + k2.dq);
+        result.p = state.p + 0.5f * step * (k1.dp + k2.dp);
         return result;
     }
 }

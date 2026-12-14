@@ -1,7 +1,12 @@
 
+using System;
+
+
+
 /// <summary>
 /// Simple circular buffer of history states.
 /// </summary>
+[Serializable]
 public class StateHistory<T>
 {
     public int HistoryLength { get => _history.Length; }

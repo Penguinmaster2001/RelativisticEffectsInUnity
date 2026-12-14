@@ -6,7 +6,7 @@
 - Graphics
 - Physics
   - CentralBody
-    - > Has mass that dominates a relativistic system. Has mass, spin, and charge?
+    - > Has mass that dominates a relativistic system. Has mass and spin.
   - RelativisticBody
     - > Bodies that are tracked by the relativistic system. They have 4 momentum, 4 position, and a trajectory history.
     - MassiveBody

@@ -103,9 +103,11 @@ public static class KerrInitialStateGenerator
 
         // 4. Lower index to get covariant momentum p_u = m * g_uv * u^v
         var p0 = m * (g * uContra);
+        // var p0 = g * uContra;
 
         // Specific energy E = -u_t = -p_t / m; bound orbits in flat asymptotics have E < 1
         var specificEnergy = -p0.x / m;
+        // var specificEnergy = -p0.x;
         if (specificEnergy >= 1.0f)
         {
             reason = $"Orbit has specific energy E = {specificEnergy:F3} >= 1 (unbound/escaping). Lower SpeedScale or increase RadiusR0.";

@@ -1,5 +1,6 @@
 
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 
@@ -11,34 +12,49 @@ public class RelativisticSystem : MonoBehaviour
     public CentralBody CentralBody;
     public ControllableBody ControllableBody;
     public List<RelativisticBody> Bodies;
+    public PhaseState[] BodyStates;
     private IMetric Metric = new Flat();
     private GrSystem grSystem;
     public BodySpawner Spawner;
+    public SimulationClockDriver SimulationDriver = new();
 
 
 
     private void Start()
     {
-        Integrator = new Euler();
+        Integrator = new GaussLegendre4Integrator();
         UpdateMetric();
 
         Bodies = Spawner.SpawnBodies(Metric);
+        BodyStates = Bodies.Select(b => b.Trajectory.Current).ToArray();
     }
 
 
 
     private void FixedUpdate()
     {
+        SimulationDriver.AdvanceFrame(
+            Time.fixedDeltaTime,
+            0,
+            BodyStates,
+            (dt) =>
+        {
+            for (int i = 0; i < Bodies.Count; i++)
+            {
+                BodyStates[i] = KickDriftSolver.StepKickDriftKick(
+                    i,
+                    Bodies[i].Trajectory.Current,
+                    grSystem,
+                    Integrator,
+                    null,
+                    Metric,
+                    dt);
+            }
+        });
+
         for (int i = 0; i < Bodies.Count; i++)
         {
-            Bodies[i].PushState(KickDriftSolver.StepKickDriftKick(
-                i,
-                Bodies[i].Trajectory.Current,
-                grSystem,
-                Integrator,
-                null,
-                Metric,
-                Time.fixedDeltaTime));
+            Bodies[i].PushState(BodyStates[i]);
         }
     }
 

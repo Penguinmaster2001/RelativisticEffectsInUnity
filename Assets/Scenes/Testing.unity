@@ -292,7 +292,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7d2bee2b00a9da5cba4f2a5f236e5f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BodySpawner
-  Num: 10
+  Num: 20
   BaseBody: {fileID: 6999633437458791996, guid: 0ca313f10f728bb498d564b9963f055b, type: 3}
 --- !u!114 &341554596
 MonoBehaviour:
@@ -309,6 +309,7 @@ MonoBehaviour:
   CentralBody: {fileID: 943954453}
   ControllableBody: {fileID: 0}
   Bodies: []
+  BodyStates: []
   Spawner: {fileID: 341554595}
 --- !u!1001 &585971685
 PrefabInstance:
@@ -387,6 +388,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 43d315bb68a667851a77f365af618f66, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+  Current:
+    q: {x: 0, y: 0, z: 0, w: 0}
+    p: {x: 0, y: 0, z: 0, w: 0}
+    t: 0
+    tau: 0
+    mass: 0
 --- !u!1 &943954451
 GameObject:
   m_ObjectHideFlags: 0

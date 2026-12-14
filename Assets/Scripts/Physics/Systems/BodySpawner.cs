@@ -50,8 +50,8 @@ public class BodySpawner : MonoBehaviour
                 RadiusR0 = metric.Mass * UnityEngine.Random.Range(10.0f, 15.0f),
                 InclinationRad = UnityEngine.Random.Range(0.0f, 2.0f * Mathf.PI),
                 AzimuthRad = UnityEngine.Random.Range(0.0f, 2.0f * Mathf.PI),
-                SpeedScale = UnityEngine.Random.Range(0.90f, 1.10f),
-                RadialSpeedOffset = UnityEngine.Random.Range(-0.1f, 0.1f),
+                SpeedScale = UnityEngine.Random.Range(1.0f, 1.05f),
+                RadialSpeedOffset = UnityEngine.Random.Range(-0.01f, 0.01f),
                 StartTimeT = 0.0f,
             };
 

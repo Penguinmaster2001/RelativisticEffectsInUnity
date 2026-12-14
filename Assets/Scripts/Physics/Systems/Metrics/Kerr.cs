@@ -149,6 +149,42 @@ public struct Kerr : IMetric
 
 
 
+    public PhaseDerivatives CoordinateTimeRhs(in PhaseState state)
+    {
+        var x = state.q;
+        var p3 = new Vector3(state.p.y, state.p.z, state.p.w);
+        var m = state.mass;
+
+        // 1. Evaluate f and spatial k = (kx, ky, kz) at x
+        var r = EllipsoidalRadius(x);
+        var k = NullVector(x, r); // (-1, kx, ky, kz)
+        var denom = r * r * r * r + Spin * Spin * x.w * x.w;
+        var f = 2.0f * Mass * r * r * r / denom;
+
+        // 2. Solve mass shell analytically for p^0 and p_t
+        var pSq = p3.sqrMagnitude;
+        var pk = k.y * p3.x + k.z * p3.y + k.w * p3.z;
+        var p0 = Mathf.Sqrt(pSq + m * m + f * (pSq - pk * pk + m * m));
+        var pt = (f * pk - p0) / (1.0f + f);
+
+        var p4 = new Vector4(pt, p3.x, p3.y, p3.z);
+
+        // 3. Divide existing 4D RHS by p^0
+        var gInv = InverseMetric(x);
+        var dqLambda = gInv * p4;
+        var dpLambda = MomentumDerivative(x, p4);
+
+        var invP0 = 1.0f / p0;
+        return new PhaseDerivatives
+        {
+            dq = new Vector4(1.0f, dqLambda.y * invP0, dqLambda.z * invP0, dqLambda.w * invP0),
+            dp = new Vector4(0.0f, dpLambda.y * invP0, dpLambda.z * invP0, dpLambda.w * invP0),
+            dtau = m * invP0
+        };
+    }
+
+
+
     public readonly Vector4 MomentumDerivative(Vector4 x, Vector4 p)
     {
         float a = Spin;

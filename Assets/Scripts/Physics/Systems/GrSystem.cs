@@ -15,9 +15,11 @@ public struct GrSystem : IHamiltonianSystem
 
     public PhaseDerivatives Rhs(in PhaseState state)
     {
+        if (Metric is Kerr kerr) return kerr.CoordinateTimeRhs(in state);
+
         var g_inv = Metric.InverseMetric(state.q);
 
-        var dq = g_inv * state.p;
+        var dq = g_inv * state.p / state.p[0];
         var dp = Metric.MomentumDerivative(state.q, state.p);
 
         return new()
@@ -26,6 +28,7 @@ public struct GrSystem : IHamiltonianSystem
             dp = dp,
         };
     }
+
 
 
 
