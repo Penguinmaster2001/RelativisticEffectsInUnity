@@ -1,22 +1,15 @@
 
 // https://github.com/Penguinmaster2001/HamiltonianSolver/blob/main/hamiltonian_solver/src/integrator/euler.rs
-public class Euler : IIntegrator
+public class Euler : IHamiltonianIntegrator
 {
-    public RelativisticSystem IntegratorSystem { get; set; }
-
-
-
-
-    public BodyState Integrate(RelativisticBody body, float dt)
+    public PhaseState Integrate(in PhaseState state, IHamiltonianSystem system, float step)
     {
-        var prev = body.Trajectory.Current;
-        var deriv = IntegratorSystem.Rhs(prev);
+        var deriv = system.Rhs(state);
         
         return new()
         {
-            Position = prev.Position + deriv.Position * dt,
-            Momentum = prev.Momentum + deriv.Momentum * dt,
-            AffineParam = prev.AffineParam + dt,
+            q = state.q + deriv.dq * step,
+            p = state.p + deriv.dp * step,
         };
     }
 }

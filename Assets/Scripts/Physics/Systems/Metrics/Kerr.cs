@@ -45,14 +45,106 @@ public struct Kerr : IMetric
 
 
 
-    public readonly Matrix4x4 InverseMetric(Vector4 x)
+    private readonly Matrix4x4 CalcFK(Vector4 x)
     {
         var elR = EllipsoidalRadius(x);
         var k = NullVector(x, elR);
 
         var f = 2.0f * Mass * elR * elR * elR / (elR * elR * elR * elR + Spin * Spin * x.z * x.z);
 
-        return LinearAlgebra.MinkowskiMetric.Subtract((f * k).Tensor(k));
+        return (f * k).Tensor(k);
+    }
+
+
+
+    public readonly (Matrix4x4, Vector4, float) NuKF(Vector4 x)
+    {
+        var a = Spin;
+        var a2 = a * a;
+        var px = x.y;
+        var py = x.z;
+        var pz = x.w;
+
+        var rho2 = px * px + py * py + pz * pz;
+        var r2MinusA2 = rho2 - a2;
+        var disc = Mathf.Sqrt(Mathf.Max(0.0f, r2MinusA2 * r2MinusA2 + 4.0f * a2 * pz * pz));
+        var r = Mathf.Max(Mathf.Sqrt(0.5f * (r2MinusA2 + disc)), 1e-6f);
+
+        var r2 = r * r;
+        var r3 = r2 * r;
+        var r4 = r2 * r2;
+        var denom = r4 + a2 * pz * pz;
+        var f = 2.0f * Mass * r3 / denom;
+
+        var r2PlusA2 = r2 + a2;
+        var k0 = 1.0f;
+        var kx = (r * px + a * py) / r2PlusA2;
+        var ky = (r * py - a * px) / r2PlusA2;
+        var kz = pz / r;
+
+        // eta_uv = diag(-1, 1, 1, 1); g_uv = eta_uv + f * k_u * k_v
+        var k = new Vector4(k0, kx, ky, kz);
+        var g = Matrix4x4.zero;
+        g.m00 = -1.0f;
+        g.m11 = 1.0f;
+        g.m22 = 1.0f;
+        g.m33 = 1.0f;
+
+        return (g, k, f);
+    }
+
+
+
+    public readonly (Matrix4x4, Matrix4x4) FullMetric(Vector4 x)
+    {
+        var (g, k, f) = NuKF(x);
+        var g_inv = g;
+
+        for (int row = 0; row < 4; row++)
+        {
+            for (int col = 0; col < 4; col++)
+            {
+                var fkukv = f * k[row] * k[col];
+                g[row, col] += fkukv;
+                g_inv[row, col] -= fkukv;
+            }
+        }
+
+        return (g, g_inv);
+    }
+
+
+
+    public readonly Matrix4x4 Metric(Vector4 x)
+    {
+        var (g, k, f) = NuKF(x);
+
+        for (int row = 0; row < 4; row++)
+        {
+            for (int col = 0; col < 4; col++)
+            {
+                g[row, col] += f * k[row] * k[col];
+            }
+        }
+
+        return g;
+    }
+
+
+
+    public readonly Matrix4x4 InverseMetric(Vector4 x)
+    {
+        var (g, k, f) = NuKF(x);
+
+        for (int row = 0; row < 4; row++)
+        {
+            for (int col = 0; col < 4; col++)
+            {
+                g[row, col] -= f * k[row] * k[col];
+            }
+        }
+
+        return g;
     }
 
 

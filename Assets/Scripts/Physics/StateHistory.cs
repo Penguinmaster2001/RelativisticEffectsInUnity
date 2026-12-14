@@ -2,26 +2,26 @@
 /// <summary>
 /// Simple circular buffer of history states.
 /// </summary>
-public class StateHistory
+public class StateHistory<T>
 {
     public int HistoryLength { get => _history.Length; }
 
-    private readonly BodyState[] _history;
+    private readonly T[] _history;
     private int _cur = 0;
 
 
 
 
-    public StateHistory(int historyLength, BodyState initial = default)
+    public StateHistory(int historyLength = 128, T initial = default)
     {
-        _history = new BodyState[historyLength];
+        _history = new T[historyLength];
         Push(initial);
     }
 
 
 
     // Get or set the ith prev state
-    public BodyState this[int i]
+    public T this[int i]
     {
         get => _history[(_history.Length + _cur - i) % _history.Length];
         set => _history[(_history.Length + _cur - i) % _history.Length] = value;
@@ -29,7 +29,7 @@ public class StateHistory
 
 
 
-    public void Push(BodyState state)
+    public void Push(T state)
     {
         _cur = (_cur + 1) % _history.Length;
         _history[_cur] = state;
@@ -37,6 +37,6 @@ public class StateHistory
 
 
 
-    public BodyState Current => this[0];
-    public BodyState Last => this[1];
+    public T Current => this[0];
+    public T Last => this[1];
 }

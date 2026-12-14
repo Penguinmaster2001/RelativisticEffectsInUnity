@@ -19,12 +19,26 @@ public static class LinearAlgebra
 
 
 
+    public static Vector3 Space(this Vector4 v)
+        => new(v[1], v[2], v[3]);
+
+
+
     public static Matrix4x4 Subtract(this Matrix4x4 m, Matrix4x4 n)
         => new(
             m.GetColumn(0) - n.GetColumn(0),
             m.GetColumn(1) - n.GetColumn(1),
             m.GetColumn(2) - n.GetColumn(2),
             m.GetColumn(3) - n.GetColumn(3));
+
+
+
+    public static Matrix4x4 Add(this Matrix4x4 m, Matrix4x4 n)
+        => new(
+            m.GetColumn(0) + n.GetColumn(0),
+            m.GetColumn(1) + n.GetColumn(1),
+            m.GetColumn(2) + n.GetColumn(2),
+            m.GetColumn(3) + n.GetColumn(3));
 
 
 
