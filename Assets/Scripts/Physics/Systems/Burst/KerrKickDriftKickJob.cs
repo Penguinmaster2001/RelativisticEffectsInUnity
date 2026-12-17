@@ -18,10 +18,10 @@ public struct KerrKickDriftKickJob : IJob
     public double CutoffSq, SofteningSq, MassCutoff;
     public IntegratorKind Integrator;
     public int MaxIterations;
-    public int PlayerIndex;
     public double4 PlayerForce;
 
     public NativeArray<PhaseState> States;
+    public NativeArray<double4> ExternalForces;
 
 
 
@@ -54,7 +54,7 @@ public struct KerrKickDriftKickJob : IJob
 
         var weight = s.mass > 1e-12 ? s.mass : 1.0;
         s.p.yzw += h * weight * acc;
-        if (i == PlayerIndex) s.p += h * PlayerForce;
+        s.p += h * ExternalForces[i];
         States[i] = s;
     }
 

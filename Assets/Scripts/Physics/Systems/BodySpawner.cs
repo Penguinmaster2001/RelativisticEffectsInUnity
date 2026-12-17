@@ -40,10 +40,10 @@ public class BodySpawner : MonoBehaviour
             var orbitParams = new KerrInitialStateGenerator.OrbitInitParams
             {
                 BodyMass = metric.Mass * Probability.Exponential(0.005),
-                RadiusR0 = metric.Mass * UnityEngine.Random.Range(15.0f, 40.0f),
+                RadiusR0 = metric.Mass * UnityEngine.Random.Range(10.0f, 40.0f),
                 InclinationRad = UnityEngine.Random.Range(0.0f, Mathf.PI * 0.5f),
                 AzimuthRad = UnityEngine.Random.Range(0.0f, 2.0f * Mathf.PI),
-                SpeedScale = 1.0, //UnityEngine.Random.Range(0.8f, 0.9f),
+                SpeedScale = UnityEngine.Random.Range(0.8f, 1.2f),
                 RadialSpeedOffset = UnityEngine.Random.Range(-0.005f, 0.005f),
                 StartTimeT = 0.0
             };

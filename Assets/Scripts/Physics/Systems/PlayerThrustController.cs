@@ -17,9 +17,18 @@ public class PlayerThrustController : MonoBehaviour
 
 
 
+    private void FixedUpdate()
+    {
+        var yaw = Input.GetAxisRaw("Yaw");
+        var pitch = Input.GetAxisRaw("Pitch");
+
+        Body.transform.Rotate(180.0f * Time.fixedDeltaTime * new Vector3(pitch, yaw, 0.0f), Space.Self);
+    }
+
+
+
     public double4 GetExternalForce4()
     {
-        return double4.zero;
         if (Body == null) return double4.zero;
 
         var basis = ReferenceFrame != null

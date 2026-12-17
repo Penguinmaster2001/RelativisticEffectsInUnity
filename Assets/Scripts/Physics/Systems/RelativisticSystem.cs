@@ -15,7 +15,8 @@ public partial class RelativisticSystem : MonoBehaviour
     public PhaseState[] BodyStates;
     private IMetric Metric = new Flat();
     public BodySpawner Spawner;
-    public SimulationClockDriver SimulationDriver = new();
+    public SimulationClockDriver SimulationDriver;
+    public FutureTrajectory futureTrajectory;
 
 
 
@@ -34,8 +35,8 @@ public partial class RelativisticSystem : MonoBehaviour
         if (!KerrInitialStateGenerator.TryCreateBoundInclinedState(kerr, new()
         {
             BodyMass = 0.001,
-            RadiusR0 = 5.0,
-            SpeedScale = 1.0005
+            RadiusR0 = 250.0,
+            SpeedScale = 1.0
         },
             out var state, out var reason))
         {
@@ -56,7 +57,7 @@ public partial class RelativisticSystem : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (Integrator == null || Bodies == null || BodyStates == null) return;
+        if (Integrator == null || Bodies == null || BodyStates == null || SimulationDriver == null) return;
 
         int count = Mathf.Min(Bodies.Count, BodyStates.Length);
         if (count == 0) return;
@@ -72,6 +73,17 @@ public partial class RelativisticSystem : MonoBehaviour
             else
             {
                 Bodies[i].PushState(BodyStates[i]);
+            }
+        }
+
+        if (futureTrajectory != null)
+        {
+            futureTrajectory.NextUpdate--;
+            if (futureTrajectory.NextUpdate <= 0)
+            {
+                futureTrajectory.Trajectory = StepBodyTrajectoryBurst(futureTrajectory.Dt, 0, futureTrajectory.Steps);
+                futureTrajectory.UpdateLine();
+                futureTrajectory.NextUpdate = futureTrajectory.UpdateInterval;
             }
         }
     }

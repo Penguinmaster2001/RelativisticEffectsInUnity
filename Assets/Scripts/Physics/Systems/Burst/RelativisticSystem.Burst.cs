@@ -20,16 +20,33 @@ public partial class RelativisticSystem : MonoBehaviour
     public double PerturbationCutoffRadius = 250.0;
 
     private NativeArray<PhaseState> _states;
+    private NativeArray<double4> _externalForces;
+    private NativeArray<PhaseState> _trajectoryState;
+    private NativeArray<double4> _trajectoryForces;
+
+
+
+    private void EnsureBuffers(int count)
+    {
+        if (!_states.IsCreated || _states.Length < count)
+        {
+            _states.Dispose();
+            _states = new NativeArray<PhaseState>(Mathf.Max(16, count), Allocator.Persistent);
+        }
+
+        if (!_externalForces.IsCreated || _externalForces.Length < count)
+        {
+            _externalForces.Dispose();
+            _externalForces = new NativeArray<double4>(Mathf.Max(16, count), Allocator.Persistent);
+        }
+    }
 
 
 
     private void StepAllBodiesBurst(double dt, int count)
     {
-        if (!_states.IsCreated || _states.Length < count)
-        {
-            DisposeBurstBuffers();
-            _states = new NativeArray<PhaseState>(Mathf.Max(16, count), Allocator.Persistent);
-        }
+        EnsureBuffers(count);
+        _externalForces[PlayerInd] = PlayerThrust.GetExternalForce4();
         NativeArray<PhaseState>.Copy(BodyStates, _states, count);
 
         new KerrKickDriftKickJob
@@ -45,8 +62,7 @@ public partial class RelativisticSystem : MonoBehaviour
                 ? PerturbationCutoffRadius * PerturbationCutoffRadius : 0.0,
             SofteningSq = SofteningLength * SofteningLength,
             MassCutoff = 10.0,
-            PlayerIndex = PlayerThrust != null ? Bodies.IndexOf(PlayerThrust.Body) : -1,
-            PlayerForce = PlayerThrust != null ? PlayerThrust.GetExternalForce4() : double4.zero,
+            ExternalForces = _externalForces,
             States = _states
         }.Schedule().Complete();
 
@@ -55,6 +71,59 @@ public partial class RelativisticSystem : MonoBehaviour
 
 
 
-    private void DisposeBurstBuffers() { if (_states.IsCreated) _states.Dispose(); }
+    private PhaseState[] StepBodyTrajectoryBurst(double dt, int id, int len)
+    {
+        if (!_trajectoryState.IsCreated || _states.Length < 1)
+        {
+            _trajectoryState.Dispose();
+            _trajectoryState = new NativeArray<PhaseState>(1, Allocator.Persistent);
+        }
+
+        if (!_trajectoryForces.IsCreated || _trajectoryForces.Length < 1)
+        {
+            _trajectoryForces.Dispose();
+            _trajectoryForces = new NativeArray<double4>(1, Allocator.Persistent);
+        }
+
+        NativeArray<PhaseState>.Copy(new PhaseState[] { BodyStates[id] }, _trajectoryState, 1);
+
+        var states = new PhaseState[len];
+        var outState = new PhaseState[1];
+        for (int i = 0; i < len; i++)
+        {
+            new KerrKickDriftKickJob
+            {
+                Count = 1,
+                CentralMass = CentralBody != null ? CentralBody.Mass : 0.0,
+                CentralSpin = CentralBody != null ? CentralBody.Spin : 0.0,
+                Dt = dt,
+                Integrator = BurstIntegrator,
+                MaxIterations = BurstMaxIterations,
+                Tolerance = BurstTolerance,
+                CutoffSq = PerturbationCutoffRadius > 0.0
+                    ? PerturbationCutoffRadius * PerturbationCutoffRadius : 0.0,
+                SofteningSq = SofteningLength * SofteningLength,
+                MassCutoff = 10.0,
+                ExternalForces = _trajectoryForces,
+                States = _trajectoryState
+            }.Schedule().Complete();
+
+            NativeArray<PhaseState>.Copy(_trajectoryState, outState);
+
+            states[i] = outState[0];
+        }
+
+        return states;
+    }
+
+
+
     private void OnDestroy() => DisposeBurstBuffers();
+
+
+    private void DisposeBurstBuffers()
+    {
+        if (_states.IsCreated) _states.Dispose();
+        if (_externalForces.IsCreated) _externalForces.Dispose();
+    }
 }

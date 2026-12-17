@@ -1,16 +1,20 @@
 
 using System;
+using Unity.Mathematics;
 using UnityEngine;
 
 
 
-public class SimulationClockDriver
+public class SimulationClockDriver : MonoBehaviour
 {
     public double BaseTimeScale = 10.0;
     public double TimeWarp = 10.0;
-    public double FixedCoordDt = 0.5;
+    public double FixedCoordDtRealtime = 0.1;
+    public double MaxFixedCoordDt = 10.0;
+    public double MaxCoordDtTimeWarp = 100.0;
     public double MaxTimeDilation = 50.0;
     public int MaxSubstepsPerFrame = 128;
+    public double FrameTimeBudget = 0.5 / 60.0;
     public bool TieToPlayerClock = true;
 
     public double GlobalCoordTime { get; private set; }
@@ -22,8 +26,11 @@ public class SimulationClockDriver
     {
         _clockAccumulator += realDeltaTime * BaseTimeScale * TimeWarp;
 
+        var fixedCoordDt = math.clamp(math.lerp(FixedCoordDtRealtime, MaxFixedCoordDt, TimeWarp / MaxCoordDtTimeWarp), 0.0, 1.0);
+
         var steps = 0;
-        while (steps < MaxSubstepsPerFrame)
+        var start = Time.realtimeSinceStartupAsDouble;
+        while (steps < MaxSubstepsPerFrame && Time.realtimeSinceStartupAsDouble - start < FrameTimeBudget)
         {
             var rate = 1.0;
             if (TieToPlayerClock
@@ -34,20 +41,21 @@ public class SimulationClockDriver
                 && bodies[playerIndex].dtaudt > 0.0)
             {
                 rate = Math.Max(bodies[playerIndex].dtaudt, 1.0 / MaxTimeDilation);
-                Debug.Log($"Tie to player clock. Rate: {rate}");
             }
 
-            var cost = FixedCoordDt * rate;
+            var cost = fixedCoordDt * rate;
             if (_clockAccumulator < cost) break;
 
-            stepAllBodies(FixedCoordDt);
-            GlobalCoordTime += FixedCoordDt;
+            stepAllBodies(fixedCoordDt);
+            GlobalCoordTime += fixedCoordDt;
             _clockAccumulator -= cost;
             steps++;
         }
 
-        if (steps == MaxSubstepsPerFrame)
+        if (steps == MaxSubstepsPerFrame || Time.realtimeSinceStartupAsDouble - start >= FrameTimeBudget)
         {
+            Debug.LogWarning($"Sim can't keep up! ({_clockAccumulator} seconds behind this frame!)");
+
             _clockAccumulator = 0.0;
         }
     }
