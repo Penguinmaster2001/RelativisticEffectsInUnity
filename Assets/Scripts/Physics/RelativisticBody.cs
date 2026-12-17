@@ -1,26 +1,35 @@
 
+using Unity.Mathematics;
 using UnityEngine;
 
 
 
 public class RelativisticBody : MonoBehaviour
 {
-    public PhaseState Current;
+    public RelativisticSystem CurrentSystem;
+    public PhaseState CurrentState;
     public StateHistory<PhaseState> Trajectory = new();
+
+    public double Mass => CurrentState.mass;
+
+    public void SetCurrentSystem(RelativisticSystem system)
+    {
+        CurrentSystem = system;
+        transform.SetParent(system.transform, true);
+    }
 
 
 
     private void Start()
     {
-        PushState(Current);
+        PushState(CurrentState);
     }
 
 
 
     private void Update()
     {
-        var q = Trajectory.Current.q;
-        transform.position = new Vector3((float)q.y, (float)q.z, (float)q.w);
+        transform.localPosition = CurrentState.Position3;
     }
 
 
@@ -28,6 +37,14 @@ public class RelativisticBody : MonoBehaviour
     public void PushState(PhaseState state)
     {
         Trajectory.Push(state);
-        Current = state;
+        CurrentState = state;
+    }
+
+
+
+    public void PushInitialState(PhaseState state)
+    {
+        Trajectory.Clear();
+        PushState(state);
     }
 }

@@ -30,6 +30,11 @@ public static class LinearAlgebra
 
 
 
+    public static Vector3 SpaceF(this double4 v)
+        => new((float)v[1], (float)v[2], (float)v[3]);
+
+
+
     public static Matrix4x4 Subtract(this Matrix4x4 m, Matrix4x4 n)
         => new(
             m.GetColumn(0) - n.GetColumn(0),

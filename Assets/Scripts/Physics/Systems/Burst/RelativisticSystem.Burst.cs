@@ -125,5 +125,7 @@ public partial class RelativisticSystem : MonoBehaviour
     {
         if (_states.IsCreated) _states.Dispose();
         if (_externalForces.IsCreated) _externalForces.Dispose();
+        if (_trajectoryState.IsCreated) _trajectoryState.Dispose();
+        if (_trajectoryForces.IsCreated) _trajectoryForces.Dispose();
     }
 }

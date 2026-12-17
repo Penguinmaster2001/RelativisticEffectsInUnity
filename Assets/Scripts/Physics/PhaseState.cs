@@ -1,6 +1,7 @@
 
 using System;
 using Unity.Mathematics;
+using UnityEngine;
 
 
 
@@ -14,6 +15,12 @@ public struct PhaseState
     public double mass;
     public double dtaudt;
     public byte removed;
+
+
+
+    public readonly Vector3 Position3 => new((float)q[1], (float)q[2], (float)q[3]);
+    public readonly Vector3 Momentum3 => new((float)p[1], (float)p[2], (float)p[3]);
+
 
 
     public override readonly string ToString()

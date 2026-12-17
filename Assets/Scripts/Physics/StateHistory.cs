@@ -60,4 +60,12 @@ public class StateHistory<T>: IEnumerable<T>
 
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+
+
+    public void Clear()
+    {
+        // TODO: proper trajectory history
+        // NOP
+    }
 }

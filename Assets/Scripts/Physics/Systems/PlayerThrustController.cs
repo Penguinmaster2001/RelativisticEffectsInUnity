@@ -6,11 +6,10 @@ using UnityEngine;
 
 public class PlayerThrustController : MonoBehaviour
 {
-    [Header("References")]
     public RelativisticBody Body;
     public Transform ReferenceFrame;
+    private Rigidbody _rb;
 
-    [Header("Thrust Tuning")]
     public double ThrustMagnitude = 0.05;
     public double VerticalThrustMagnitude = 0.03;
     public bool ScaleByBodyMass = true;
@@ -23,11 +22,16 @@ public class PlayerThrustController : MonoBehaviour
         var pitch = Input.GetAxisRaw("Pitch");
 
         Body.transform.Rotate(180.0f * Time.fixedDeltaTime * new Vector3(pitch, yaw, 0.0f), Space.Self);
+
+        if (_rb != null)
+        {
+            _rb.AddForce(GetExternalForce4(false).SpaceF());
+        }
     }
 
 
 
-    public double4 GetExternalForce4()
+    public double4 GetExternalForce4(bool? scaleByBodyMass = null)
     {
         if (Body == null) return double4.zero;
 
@@ -56,7 +60,7 @@ public class PlayerThrustController : MonoBehaviour
             : VerticalThrustMagnitude;
 
         var massScale = 1.0;
-        if (ScaleByBodyMass)
+        if (scaleByBodyMass ?? ScaleByBodyMass)
         {
             double m = Body.Trajectory.Current.mass;
             massScale = m > 1e-12 ? m : 1.0;
@@ -64,5 +68,19 @@ public class PlayerThrustController : MonoBehaviour
 
         var force3 = new double3(worldDir.x, worldDir.y, worldDir.z) * (mag * massScale);
         return new(0.0, force3.x, force3.y, force3.z);
+    }
+
+
+
+    public void RigidBodyAdd(Rigidbody rb)
+    {
+        _rb = rb;
+    }
+
+
+
+    public void RigidBodyRemove(Rigidbody rb)
+    {
+        _rb = null;
     }
 }

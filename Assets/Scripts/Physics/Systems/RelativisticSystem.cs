@@ -11,12 +11,55 @@ public partial class RelativisticSystem : MonoBehaviour
     public IHamiltonianIntegrator Integrator;
     public CentralBody CentralBody;
     public List<RelativisticBody> Bodies;
+    public List<VisitableBody> VisitableBodies;
+    public List<VisitingBody> VisitingBodies;
     public int PlayerInd = 0;
     public PhaseState[] BodyStates;
-    private IMetric Metric = new Flat();
+    public IMetric Metric = new Flat();
     public BodySpawner Spawner;
     public SimulationClockDriver SimulationDriver;
     public FutureTrajectory futureTrajectory;
+
+
+
+    public void AddBody(GameObject body)
+    {
+        if (body.TryGetComponent<RelativisticBody>(out var relativisticBody))
+        {
+            AddBody(relativisticBody);
+        }
+    }
+
+
+
+    public void AddBody(RelativisticBody body)
+    {
+        Bodies.Add(body);
+        body.SetCurrentSystem(this);
+        DiscoverBodyKinds(body);
+
+        if (body.TryGetComponent<InitialOrbit>(out var orbit))
+        {
+            body.PushInitialState(orbit.InitialState());
+        }
+    }
+
+
+
+    private void UpdateVisits()
+    {
+        foreach (var visitor in VisitingBodies)
+        {
+            foreach (var visitable in VisitableBodies)
+            {
+                // TODO: Add config for behavior: keep current or switch to closest
+                if (!visitor.CurrentlyVisiting && visitable.WithinEnterRadius(visitor))
+                {
+                    visitor.Visit(visitable);
+                }
+            }
+        }
+    }
 
 
 
@@ -32,25 +75,37 @@ public partial class RelativisticSystem : MonoBehaviour
             return;
         }
 
-        if (!KerrInitialStateGenerator.TryCreateBoundInclinedState(kerr, new()
-        {
-            BodyMass = 0.001,
-            RadiusR0 = 250.0,
-            SpeedScale = 1.0
-        },
-            out var state, out var reason))
-        {
-            Debug.LogError(reason); enabled = false;
-            return;
-        }
-        Bodies[0].PushState(state);
-
         if (Spawner != null)
         {
-            Bodies.AddRange(Spawner.SpawnBodies(Metric));
+            Bodies.AddRange(Spawner.SpawnBodies(Metric, this));
+        }
+
+        var startBodies = Bodies.ToList();
+        Bodies.Clear();
+        VisitableBodies.Clear();
+        VisitingBodies.Clear();
+
+        foreach (var body in startBodies)
+        {
+            AddBody(body);
         }
 
         BodyStates = Bodies.Select(b => b.Trajectory.Current).ToArray();
+    }
+
+
+
+    private void DiscoverBodyKinds(RelativisticBody body)
+    {
+        if (body.TryGetComponent<VisitableBody>(out var visitableBody))
+        {
+            VisitableBodies.Add(visitableBody);
+        }
+
+        if (body.TryGetComponent<VisitingBody>(out var visitingBody))
+        {
+            VisitingBodies.Add(visitingBody);
+        }
     }
 
 
@@ -61,6 +116,11 @@ public partial class RelativisticSystem : MonoBehaviour
 
         int count = Mathf.Min(Bodies.Count, BodyStates.Length);
         if (count == 0) return;
+
+        for (int i = 0; i < count; i++)
+        {
+            BodyStates[i] = Bodies[i].CurrentState;
+        }
 
         SimulationDriver.AdvanceFrame(Time.fixedDeltaTime, PlayerInd, BodyStates, dt => StepAllBodiesBurst(dt, count));
 
@@ -86,6 +146,8 @@ public partial class RelativisticSystem : MonoBehaviour
                 futureTrajectory.NextUpdate = futureTrajectory.UpdateInterval;
             }
         }
+
+        UpdateVisits();
     }
 
 
