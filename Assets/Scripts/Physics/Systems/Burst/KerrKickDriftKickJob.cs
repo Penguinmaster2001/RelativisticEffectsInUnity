@@ -6,29 +6,7 @@ using Unity.Mathematics;
 
 
 
-public enum IntegratorKind : byte
-{
-    ImplicitMidpoint = 0,
-    GaussLegendre4 = 1,
-    Euler = 2,
-}
-
-
-
-public struct MassivePerturber
-{
-    public int BodyIndex;
-    public double3 Pos;
-    public double Mass;
-    public double MaxDistSq;
-}
-
-
-
-public struct BodyStepParams
-{
-    public byte HasNonconservativeForce;
-}
+public enum IntegratorKind : byte { ImplicitMidpoint = 0, GaussLegendre4 = 1, Euler = 2 }
 
 
 
@@ -36,324 +14,190 @@ public struct BodyStepParams
 public struct KerrKickDriftKickJob : IJob
 {
     public int Count;
-    public double CentralMass;
-    public double CentralSpin;
-    public double Dt;
+    public double CentralMass, CentralSpin, Dt, Tolerance;
+    public double CutoffSq, SofteningSq, MassCutoff;
     public IntegratorKind Integrator;
     public int MaxIterations;
-    public double Tolerance;
+    public int PlayerIndex;
+    public double4 PlayerForce;
 
-    [ReadOnly] public NativeArray<PhaseState> Input;
-    [ReadOnly] public NativeArray<BodyStepParams> BodyParams;
-    [ReadOnly] public NativeArray<double4> ExternalForces;
-    [ReadOnly] public NativeArray<MassivePerturber> Perturbers;
-    [WriteOnly] public NativeArray<PhaseState> Output;
+    public NativeArray<PhaseState> States;
 
 
 
     public void Execute()
     {
-        for (int i = 0; i < Count; i++)
+        for (int i = 0; i < Count; i++) Kick(i, 0.5 * Dt);
+        for (int i = 0; i < Count; i++) Drift(i);
+        for (int i = 0; i < Count; i++) Kick(i, 0.5 * Dt);
+        for (int i = 0; i < Count; i++) Finish(i);
+    }
+
+
+
+    private void Kick(int i, double h)
+    {
+        var s = States[i];
+        if (s.removed != 0) return;
+
+        var acc = double3.zero;
+        for (int j = 0; j < Count; j++)
         {
-            BodyStepParams bp = BodyParams.IsCreated ? BodyParams[i] : default;
-            double4 extForce = ExternalForces.IsCreated ? ExternalForces[i] : double4.zero;
-            Output[i] = StepBody(i, Input[i], bp, extForce);
+            var o = States[j];
+            if (j == i || o.removed != 0 || o.mass <= MassCutoff) continue;
+            var d = o.q.yzw - s.q.yzw;
+            var r2 = math.lengthsq(d);
+            if (CutoffSq > 0.0 && r2 > CutoffSq) continue;
+            var inv = math.rsqrt(r2 + SofteningSq);      // Plummer softening
+            acc += o.mass * inv * inv * inv * d;
         }
+
+        var weight = s.mass > 1e-12 ? s.mass : 1.0;
+        s.p.yzw += h * weight * acc;
+        if (i == PlayerIndex) s.p += h * PlayerForce;
+        States[i] = s;
     }
 
 
 
-    private PhaseState StepBody(int bodyIndex, PhaseState s, BodyStepParams bp, double4 extForce)
+    private void Drift(int i)
     {
-        double halfDt = 0.5 * Dt;
+        var s = States[i];
+        if (s.removed != 0) return;
 
-        // Half-step Kick (central dp + perturbations + nonconservative force)
-        s = KickStep(bodyIndex, s, bp, extForce, halfDt);
+        double4 q0 = s.q, p0 = s.p, q1, p1;
+        var m = s.mass;
+        var h = Dt;
+        var pScale = math.max(math.cmax(math.abs(p0)), 1e-30);   // relative tolerance on p
+        double pt, dtau;
+        var f0 = EvalKerrRhs(q0, p0, m, out pt);
 
-        // Full-step Drift (central dq)
-        s = DriftStep(s, Dt);
-
-        // Half-step Kick
-        s = KickStep(bodyIndex, s, bp, extForce, halfDt);
-
-        return s;
-    }
-
-
-
-    private PhaseState KickStep(int bodyIndex, PhaseState s, BodyStepParams bp, double4 extForce, double dt)
-    {
-        double4 activeForce = bp.HasNonconservativeForce != 0 ? extForce : double4.zero;
-
-        switch (Integrator)
+        if (Integrator == IntegratorKind.GaussLegendre4)
         {
-            default:
-            case IntegratorKind.ImplicitMidpoint:
-                {
-                    double4 p0 = s.p;
-                    double4 dp0 = EvalKickDp(bodyIndex, s.q, p0, s.mass, activeForce);
-                    double4 pNext = p0 + dp0 * dt;
-
-                    for (int iter = 0; iter < MaxIterations; iter++)
-                    {
-                        double4 pMid = 0.5 * (p0 + pNext);
-                        double4 dpMid = EvalKickDp(bodyIndex, s.q, pMid, s.mass, activeForce);
-                        double4 pUpdated = p0 + dpMid * dt;
-
-                        double err = math.length(pUpdated - pNext);
-                        pNext = pUpdated;
-                        if (err < Tolerance)
-                            break;
-                    }
-
-                    s.p = pNext;
-                    return s;
-                }
-
-            case IntegratorKind.GaussLegendre4:
-                {
-                    const double sqrt3 = 1.7320508075688772;
-                    const double c1 = 0.5 - sqrt3 / 6.0;
-                    const double c2 = 0.5 + sqrt3 / 6.0;
-                    const double a11 = 0.25;
-                    const double a12 = 0.25 - sqrt3 / 6.0;
-                    const double a21 = 0.25 + sqrt3 / 6.0;
-                    const double a22 = 0.25;
-
-                    double4 p0 = s.p;
-                    double4 f0 = EvalKickDp(bodyIndex, s.q, p0, s.mass, activeForce);
-                    double4 k1 = EvalKickDp(bodyIndex, s.q, p0 + f0 * (dt * c1), s.mass, activeForce);
-                    double4 k2 = EvalKickDp(bodyIndex, s.q, p0 + f0 * (dt * c2), s.mass, activeForce);
-
-                    for (int iter = 0; iter < MaxIterations; iter++)
-                    {
-                        double4 s1 = p0 + (k1 * a11 + k2 * a12) * dt;
-                        double4 s2 = p0 + (k1 * a21 + k2 * a22) * dt;
-
-                        double4 k1Next = EvalKickDp(bodyIndex, s.q, s1, s.mass, activeForce);
-                        double4 k2Next = EvalKickDp(bodyIndex, s.q, s2, s.mass, activeForce);
-
-                        double err = math.max(math.length(k1Next - k1), math.length(k2Next - k2));
-                        k1 = k1Next;
-                        k2 = k2Next;
-                        if (err < Tolerance)
-                            break;
-                    }
-
-                    s.p = p0 + 0.5 * dt * (k1 + k2);
-                    return s;
-                }
-
-            case IntegratorKind.Euler:
-                {
-                    double4 p0 = s.p;
-                    double4 dp0 = EvalKickDp(bodyIndex, s.q, p0, s.mass, activeForce);
-                    double4 pNext = p0 + dp0 * dt;
-
-                    s.p = pNext;
-                    return s;
-                }
-        }
-    }
-
-
-
-    private PhaseState DriftStep(PhaseState s, double dt)
-    {
-        switch (Integrator)
-        {
-            default:
-            case IntegratorKind.ImplicitMidpoint:
-                {
-                    double4 q0 = s.q;
-                    double4 dq0 = EvalDriftDq(q0, s.p, s.mass);
-                    double4 qNext = q0 + dq0 * dt;
-
-                    for (int iter = 0; iter < MaxIterations; iter++)
-                    {
-                        double4 qMid = 0.5 * (q0 + qNext);
-                        double4 dqMid = EvalDriftDq(qMid, s.p, s.mass);
-                        double4 qUpdated = q0 + dqMid * dt;
-
-                        double err = math.length(qUpdated - qNext);
-                        qNext = qUpdated;
-                        if (err < Tolerance)
-                            break;
-                    }
-
-                    s.q = qNext;
-                    return s;
-                }
-
-            case IntegratorKind.GaussLegendre4:
-                {
-                    const double sqrt3 = 1.7320508075688772;
-                    const double c1 = 0.5 - sqrt3 / 6.0;
-                    const double c2 = 0.5 + sqrt3 / 6.0;
-                    const double a11 = 0.25;
-                    const double a12 = 0.25 - sqrt3 / 6.0;
-                    const double a21 = 0.25 + sqrt3 / 6.0;
-                    const double a22 = 0.25;
-
-                    double4 q0 = s.q;
-                    double4 f0 = EvalDriftDq(q0, s.p, s.mass);
-                    double4 k1 = EvalDriftDq(q0 + f0 * (dt * c1), s.p, s.mass);
-                    double4 k2 = EvalDriftDq(q0 + f0 * (dt * c2), s.p, s.mass);
-
-                    for (int iter = 0; iter < MaxIterations; iter++)
-                    {
-                        double4 s1 = q0 + (k1 * a11 + k2 * a12) * dt;
-                        double4 s2 = q0 + (k1 * a21 + k2 * a22) * dt;
-
-                        double4 k1Next = EvalDriftDq(s1, s.p, s.mass);
-                        double4 k2Next = EvalDriftDq(s2, s.p, s.mass);
-
-                        double err = math.max(math.length(k1Next - k1), math.length(k2Next - k2));
-                        k1 = k1Next;
-                        k2 = k2Next;
-                        if (err < Tolerance)
-                            break;
-                    }
-
-                    s.q = q0 + 0.5 * dt * (k1 + k2);
-                    return s;
-                }
-
-            case IntegratorKind.Euler:
-                {
-                    double4 q0 = s.q;
-                    double4 dq0 = EvalDriftDq(q0, s.p, s.mass);
-                    double4 qNext = q0 + dq0 * dt;
-
-                    s.q = qNext;
-                    return s;
-                }
-        }
-    }
-
-
-
-    private double4 EvalKickDp(int bodyIndex, double4 q, double4 p, double mass, double4 extForce)
-    {
-        // Central Kerr momentum derivative (same physics as CoordinateTimeRhs.dp)
-        double4 dp = EvalKerrRhs(q, p, mass).dp;
-
-        // Pairwise massive-body perturbations with cheap r^2 cutoff
-        if (Perturbers.IsCreated && Perturbers.Length > 0)
-        {
-            double3 pos = q.yzw;
-            double3 pertAcc = double3.zero;
-
-            for (int j = 0; j < Perturbers.Length; j++)
+            const double r36 = 0.28867513459481287;   // sqrt(3)/6
+            double c1 = 0.5 - r36, c2 = 0.5 + r36;
+            var k1 = EvalKerrRhs(q0 + f0.dq * (h * c1), p0 + f0.dp * (h * c1), m, out pt);
+            var k2 = EvalKerrRhs(q0 + f0.dq * (h * c2), p0 + f0.dp * (h * c2), m, out pt);
+            for (int it = 0; it < MaxIterations; it++)
             {
-                MassivePerturber pert = Perturbers[j];
-                if (pert.BodyIndex == bodyIndex || pert.Mass <= 0.0)
-                    continue;
-
-                double3 delta = pert.Pos - pos;
-                double distSq = math.lengthsq(delta);
-                if (pert.MaxDistSq > 0.0 && distSq > pert.MaxDistSq)
-                    continue;
-
-                double invDist = math.rsqrt(math.max(distSq, 1e-18));
-                double invDist3 = invDist * invDist * invDist;
-                pertAcc += (pert.Mass * invDist3) * delta;
+                var n1 = EvalKerrRhs(q0 + h * (0.25 * k1.dq + (0.25 - r36) * k2.dq),
+                                     p0 + h * (0.25 * k1.dp + (0.25 - r36) * k2.dp), m, out pt);
+                var n2 = EvalKerrRhs(q0 + h * ((0.25 + r36) * k1.dq + 0.25 * k2.dq),
+                                     p0 + h * ((0.25 + r36) * k1.dp + 0.25 * k2.dp), m, out pt);
+                var err = h * math.max(
+                    math.max(math.cmax(math.abs(n1.dq - k1.dq)), math.cmax(math.abs(n2.dq - k2.dq))),
+                    math.max(math.cmax(math.abs(n1.dp - k1.dp)), math.cmax(math.abs(n2.dp - k2.dp))) / pScale);
+                k1 = n1; k2 = n2;
+                if (err < Tolerance) break;
             }
-
-            // Scale by mass (or 1.0 if using specific/test-particle momentum convention)
-            double weight = mass > 1e-12 ? mass : 1.0;
-            dp.yzw += pertAcc * weight;
+            q1 = q0 + 0.5 * h * (k1.dq + k2.dq);
+            p1 = p0 + 0.5 * h * (k1.dp + k2.dp);
+            dtau = 0.5 * (k1.dtau + k2.dtau);
+        }
+        else
+        {
+            q1 = q0 + f0.dq * h;
+            p1 = p0 + f0.dp * h;
+            dtau = f0.dtau;
+            if (Integrator == IntegratorKind.ImplicitMidpoint)
+            {
+                for (int it = 0; it < MaxIterations; it++)
+                {
+                    var d = EvalKerrRhs(0.5 * (q0 + q1), 0.5 * (p0 + p1), m, out pt);
+                    double4 qn = q0 + d.dq * h, pn = p0 + d.dp * h;
+                    var err = math.max(math.cmax(math.abs(qn - q1)),
+                                       math.cmax(math.abs(pn - p1)) / pScale);
+                    q1 = qn; p1 = pn; dtau = d.dtau;
+                    if (err < Tolerance) break;
+                }
+            }
         }
 
-        // Nonconservative forces (player thrust, AI ship controls, etc.)
-        dp += extForce;
-        return dp;
+        s.q = q1;
+        s.p = p1;
+        s.t += h;
+        s.tau += dtau * h;
+        States[i] = s;
     }
 
 
 
-    private double4 EvalDriftDq(double4 q, double4 p, double mass)
+    private void Finish(int i)
     {
-        return EvalKerrRhs(q, p, mass).dq;
+        var s = States[i];
+        if (s.removed != 0) return;
+
+        var a = CentralSpin;
+        var w = math.lengthsq(s.q.yzw) - a * a;
+        var r = math.sqrt(0.5 * (w + math.sqrt(w * w + 4.0 * a * a * s.q.w * s.q.w)));
+        var rPlus = CentralMass + math.sqrt(math.max(0.0, CentralMass * CentralMass - a * a));
+
+        if (CentralMass > 0.0 && !(r > rPlus))     // also catches NaN
+        {
+            s.removed = 1;
+        }
+        else
+        {
+            var d = EvalKerrRhs(s.q, s.p, s.mass, out double pt);
+            s.p.x = pt;          // mass-shell p_t after the last kick
+            s.dtaudt = d.dtau;
+        }
+        States[i] = s;
     }
 
 
 
-    private PhaseDerivatives EvalKerrRhs(double4 x, double4 p, double m)
+    private PhaseDerivatives EvalKerrRhs(double4 x, double4 p, double m, out double pt)
     {
         var a = CentralSpin;
         var a2 = a * a;
-        var px = x.y;
-        var py = x.z;
-        var pz = x.w;
+        var px = x.y; var py = x.z; var pz = x.w;
         var z2 = pz * pz;
-
-        var rho2 = px * px + py * py + z2;
-        var r2MinusA2 = rho2 - a2;
+        var r2MinusA2 = px * px + py * py + z2 - a2;
         var disc = math.sqrt(math.max(0.0, r2MinusA2 * r2MinusA2 + 4.0 * a2 * z2));
         var r = math.max(math.sqrt(0.5 * (r2MinusA2 + disc)), 1e-9);
-
-        var r2 = r * r;
-        var r3 = r2 * r;
-        var r4 = r2 * r2;
+        var r2 = r * r; var r3 = r2 * r; var r4 = r2 * r2;
         var r2a2 = r2 + a2;
-
-        var denom = r4 + a2 * z2;
-        var invDenom = 1.0 / denom;
+        var invDenom = 1.0 / (r4 + a2 * z2);
         var invDenom2 = invDenom * invDenom;
-
         var f = 2.0 * CentralMass * r3 * invDenom;
         var invR2a2 = 1.0 / r2a2;
         var invR2a2_2 = invR2a2 * invR2a2;
-
         var kx = (r * px + a * py) * invR2a2;
         var ky = (r * py - a * px) * invR2a2;
         var kz = pz / r;
 
-        // g^{uv} p_v = eta^{uv} p_v - f * k^u * (k^v p_v)
-        // Note k^t = -1, eta^{tt} = -1, eta^{ii} = +1
-        var kDotP = -p.x + kx * p.y + ky * p.z + kz * p.w;
-        var etaP = new double4(-p.x, p.y, p.z, p.w);
-        var k4 = new double4(-1.0, kx, ky, kz);
-        var dqLambda = etaP - (f * kDotP) * k4;
-
         var p3Sq = p.y * p.y + p.z * p.z + p.w * p.w;
         var pkSpatial = kx * p.y + ky * p.z + kz * p.w;
         var p0 = math.sqrt(math.max(1e-18, p3Sq + m * m + f * (p3Sq - pkSpatial * pkSpatial + m * m)));
-        var pt = (f * pkSpatial - p0) / (1.0 + f);
+        pt = (f * pkSpatial - p0) / (1.0 + f);
 
-        // Momentum derivative using already-computed r, r2, r3, r4, denom, invDenom2, r2a2, invR2a2, invR2a2_2
+        var kDotP = -pt + pkSpatial;
+        var dqLambda = new double4(-pt, p.y, p.z, p.w) - f * kDotP * new double4(-1.0, kx, ky, kz);
+
         var dr_dx = px * r3 * invDenom;
         var dr_dy = py * r3 * invDenom;
         var dr_dz = pz * r * r2a2 * invDenom;
-
         var df_coeff = 2.0 * CentralMass * r2 * (3.0 * a2 * z2 - r4) * invDenom2;
-        var df_z_extra = 4.0 * CentralMass * a2 * r3 * pz * invDenom2;
         var df_dx = df_coeff * dr_dx;
         var df_dy = df_coeff * dr_dy;
-        var df_dz = df_coeff * dr_dz - df_z_extra;
-
+        var df_dz = df_coeff * dr_dz - 4.0 * CentralMass * a2 * r3 * pz * invDenom2;
         var dkx_c = (px * r2a2 - 2.0 * r * (r * px + a * py)) * invR2a2_2;
         var dkx_dx = r * invR2a2 + dkx_c * dr_dx;
         var dkx_dy = a * invR2a2 + dkx_c * dr_dy;
         var dkx_dz = dkx_c * dr_dz;
-
         var dky_c = (py * r2a2 - 2.0 * r * (r * py - a * px)) * invR2a2_2;
         var dky_dx = -a * invR2a2 + dky_c * dr_dx;
         var dky_dy = r * invR2a2 + dky_c * dr_dy;
         var dky_dz = dky_c * dr_dz;
-
         var invR = 1.0 / r;
-        var invR2 = invR * invR;
-        var dkz_c = -pz * invR2;
+        var dkz_c = -pz * invR * invR;
         var dkz_dx = dkz_c * dr_dx;
         var dkz_dy = dkz_c * dr_dy;
         var dkz_dz = invR + dkz_c * dr_dz;
 
-        var s = -pt + kx * p.y + ky * p.z + kz * p.w;
-        var halfS2 = 0.5 * s * s;
-        var fs = f * s;
-
+        var halfS2 = 0.5 * kDotP * kDotP;
+        var fs = f * kDotP;
         var dp_x = halfS2 * df_dx + fs * (p.y * dkx_dx + p.z * dky_dx + p.w * dkz_dx);
         var dp_y = halfS2 * df_dy + fs * (p.y * dkx_dy + p.z * dky_dy + p.w * dkz_dy);
         var dp_z = halfS2 * df_dz + fs * (p.y * dkx_dz + p.z * dky_dz + p.w * dkz_dz);

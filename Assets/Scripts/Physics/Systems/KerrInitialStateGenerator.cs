@@ -1,3 +1,4 @@
+
 using Unity.Mathematics;
 
 
@@ -32,66 +33,42 @@ public static class KerrInitialStateGenerator
         var M = math.max(metric.Mass, 1e-9);
         var a = metric.Spin;
         var m = math.max(parms.BodyMass, 1e-9);
-        var r0 = math.max(parms.RadiusR0, 2.0 * M);
+        var r0 = parms.RadiusR0;
+        var rPlus = M + math.sqrt(math.max(0.0, M * M - a * a));
+        if (r0 <= rPlus)
+        {
+            reason = "RadiusR0 is inside the horizon.";
+            return false;
+        }
 
-        var theta0 = 0.5 * math.PI - parms.InclinationRad;
-        var sinTheta = math.sin(theta0);
-        var cosTheta = math.cos(theta0);
-        var sinPhi = math.sin(parms.AzimuthRad);
-        var cosPhi = math.cos(parms.AzimuthRad);
+        // Start on the node (equator). Inclination tilts the velocity only.
+        var R = math.sqrt(r0 * r0 + a * a);
+        var rHat = new double3(math.cos(parms.AzimuthRad), math.sin(parms.AzimuthRad), 0.0);
+        var phiHat = new double3(-rHat.y, rHat.x, 0.0);
+        var zHat = new double3(0.0, 0.0, 1.0);
+        var pos = R * rHat;
 
-        var sqrtR2A2 = math.sqrt(math.max(0.0, r0 * r0 + a * a));
+        // Prograde circular equatorial Kerr angular velocity dphi/dt.
+        var omega = math.sqrt(M) / (r0 * math.sqrt(r0) + a * math.sqrt(M));
+        var tangent = math.cos(parms.InclinationRad) * phiHat + math.sin(parms.InclinationRad) * zHat;
+        var vel = parms.SpeedScale * omega * R * tangent + parms.RadialSpeedOffset * rHat;
 
-        var pos3 = new double3(
-            sqrtR2A2 * sinTheta * cosPhi,
-            sqrtR2A2 * sinTheta * sinPhi,
-            r0 * cosTheta
-        );
-        var q0 = new double4(parms.StartTimeT, pos3.x, pos3.y, pos3.z);
-
-        // Tangential speed scale using a conservative bound reference speed
-        var safeDenom = math.max(r0 - 2.0 * M, 0.5 * M);
-        var vMag = parms.SpeedScale * math.sqrt(M / safeDenom);
-
-        // Build an orthonormal basis (rHat, u1, u2) so inclination never leaks radial velocity
-        var rLen = math.length(pos3);
-        var rHat = rLen > 1e-9 ? pos3 / rLen : new double3(1.0, 0.0, 0.0);
-
-        var refAxis = math.abs(math.dot(rHat, new double3(0.0, 0.0, 1.0))) > 0.95
-            ? new double3(1.0, 0.0, 0.0)
-            : new double3(0.0, 0.0, 1.0);
-
-        var u1 = math.normalize(math.cross(refAxis, rHat));
-        var u2 = math.cross(rHat, u1);
-
-        var cosInc = math.cos(parms.InclinationRad);
-        var sinInc = math.sin(parms.InclinationRad);
-        var tangentHat = math.normalize(cosInc * u1 + sinInc * u2);
-
-        var vel3 = vMag * tangentHat + parms.RadialSpeedOffset * rHat;
-
+        var q0 = new double4(parms.StartTimeT, pos);
         var g = metric.Metric(q0);
-        var v4 = new double4(1.0, vel3.x, vel3.y, vel3.z);
-
-        // A = g_uv * (1, v^i) * (1, v^j) < 0 for a timelike worldline
-        var gv = math.mul(g, v4);
-        var A = math.dot(v4, gv);
-
+        var v4 = new double4(1.0, vel);
+        var A = math.dot(v4, math.mul(g, v4));
         if (A >= -1e-9)
         {
-            reason = $"Requested velocity is too fast for a timelike state at this radius (A = {A:G4}).";
+            reason = $"Requested velocity is not timelike at this radius (A = {A:G4}).";
             return false;
         }
 
         var ut = 1.0 / math.sqrt(-A);
-        var uContra = ut * v4;
-        var p0 = m * math.mul(g, uContra);
-
-        // Specific energy E = -u_t = -p_t / m; require E < 1 for bound orbits
-        var specificEnergy = -p0.x / m;
-        if (specificEnergy >= 1.0)
+        var p0 = m * ut * math.mul(g, v4);
+        var energy = -p0.x / m;
+        if (energy >= 1.0)
         {
-            reason = $"Orbit has specific energy E = {specificEnergy:F4} >= 1 (unbound/escaping).";
+            reason = $"Specific energy E = {energy:F4} >= 1 (unbound).";
             return false;
         }
 
@@ -101,9 +78,9 @@ public static class KerrInitialStateGenerator
             p = p0,
             t = parms.StartTimeT,
             tau = 0.0,
-            mass = m
+            mass = m,
+            dtaudt = 1.0 / ut
         };
-
         return true;
     }
 }

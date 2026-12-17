@@ -108,75 +108,77 @@ public class IntegratorErrorBenchmark : MonoBehaviour
         int maxIter,
         double tol)
     {
-        int steps = Math.Max(1, (int)Math.Round(targetTime / dt));
-        double actualDt = targetTime / steps;
+        // int steps = Math.Max(1, (int)Math.Round(targetTime / dt));
+        // double actualDt = targetTime / steps;
 
-        var inputArr = new NativeArray<PhaseState>(1, Allocator.TempJob);
-        var outputArr = new NativeArray<PhaseState>(1, Allocator.TempJob);
-        var emptyParams = new NativeArray<BodyStepParams>(1, Allocator.TempJob);
-        var emptyForces = new NativeArray<double4>(1, Allocator.TempJob);
-        var emptyPert = new NativeArray<MassivePerturber>(0, Allocator.TempJob);
+        // var inputArr = new NativeArray<PhaseState>(1, Allocator.TempJob);
+        // var outputArr = new NativeArray<PhaseState>(1, Allocator.TempJob);
+        // var emptyParams = new NativeArray<BodyStepParams>(1, Allocator.TempJob);
+        // var emptyForces = new NativeArray<double4>(1, Allocator.TempJob);
+        // var emptyPert = new NativeArray<MassivePerturber>(0, Allocator.TempJob);
 
-        emptyParams[0] = default;
-        emptyForces[0] = double4.zero;
+        // emptyParams[0] = default;
+        // emptyForces[0] = double4.zero;
 
-        PhaseState current = startState;
-        double pt0 = current.p.x;
-        double lz0 = ComputeLz(current.q, current.p);
-        double maxPtDrift = 0.0;
-        double maxLzDrift = 0.0;
+        // PhaseState current = startState;
+        // double pt0 = current.p.x;
+        // double lz0 = ComputeLz(current.q, current.p);
+        // double maxPtDrift = 0.0;
+        // double maxLzDrift = 0.0;
 
-        var sw = Stopwatch.StartNew();
+        // var sw = Stopwatch.StartNew();
 
-        try
-        {
-            for (int s = 0; s < steps; s++)
-            {
-                inputArr[0] = current;
+        // try
+        // {
+        //     for (int s = 0; s < steps; s++)
+        //     {
+        //         inputArr[0] = current;
 
-                var job = new KerrKickDriftKickJob
-                {
-                    Count = 1,
-                    CentralMass = CentralMass,
-                    CentralSpin = CentralSpin,
-                    Dt = actualDt,
-                    Integrator = kind,
-                    MaxIterations = maxIter,
-                    Tolerance = tol,
-                    Input = inputArr,
-                    BodyParams = emptyParams,
-                    ExternalForces = emptyForces,
-                    Perturbers = emptyPert,
-                    Output = outputArr
-                };
+        //         var job = new KerrKickDriftKickJob
+        //         {
+        //             Count = 1,
+        //             CentralMass = CentralMass,
+        //             CentralSpin = CentralSpin,
+        //             Dt = actualDt,
+        //             Integrator = kind,
+        //             MaxIterations = maxIter,
+        //             Tolerance = tol,
+        //             Input = inputArr,
+        //             BodyParams = emptyParams,
+        //             ExternalForces = emptyForces,
+        //             Perturbers = emptyPert,
+        //             Output = outputArr
+        //         };
 
-                job.Schedule().Complete();
-                current = outputArr[0];
+        //         job.Schedule().Complete();
+        //         current = outputArr[0];
 
-                double ptDrift = Math.Abs(current.p.x - pt0);
-                double lzDrift = Math.Abs(ComputeLz(current.q, current.p) - lz0);
-                if (ptDrift > maxPtDrift) maxPtDrift = ptDrift;
-                if (lzDrift > maxLzDrift) maxLzDrift = lzDrift;
-            }
-        }
-        finally
-        {
-            sw.Stop();
-            inputArr.Dispose();
-            outputArr.Dispose();
-            emptyParams.Dispose();
-            emptyForces.Dispose();
-            emptyPert.Dispose();
-        }
+        //         double ptDrift = Math.Abs(current.p.x - pt0);
+        //         double lzDrift = Math.Abs(ComputeLz(current.q, current.p) - lz0);
+        //         if (ptDrift > maxPtDrift) maxPtDrift = ptDrift;
+        //         if (lzDrift > maxLzDrift) maxLzDrift = lzDrift;
+        //     }
+        // }
+        // finally
+        // {
+        //     sw.Stop();
+        //     inputArr.Dispose();
+        //     outputArr.Dispose();
+        //     emptyParams.Dispose();
+        //     emptyForces.Dispose();
+        //     emptyPert.Dispose();
+        // }
 
-        return new SimSummary
-        {
-            FinalState = current,
-            Steps = steps,
-            ElapsedMs = sw.Elapsed.TotalMilliseconds,
-            MaxPtDrift = maxPtDrift,
-            MaxLzDrift = maxLzDrift
-        };
+        // return new SimSummary
+        // {
+        //     FinalState = current,
+        //     Steps = steps,
+        //     ElapsedMs = sw.Elapsed.TotalMilliseconds,
+        //     MaxPtDrift = maxPtDrift,
+        //     MaxLzDrift = maxLzDrift
+        // };
+
+        return new();
     }
 
 

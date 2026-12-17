@@ -1,5 +1,7 @@
 
 using System;
+using System.Collections;
+using System.Collections.Generic;
 
 
 
@@ -7,7 +9,7 @@ using System;
 /// Simple circular buffer of history states.
 /// </summary>
 [Serializable]
-public class StateHistory<T>
+public class StateHistory<T>: IEnumerable<T>
 {
     public int HistoryLength { get => _history.Length; }
 
@@ -17,7 +19,7 @@ public class StateHistory<T>
 
 
 
-    public StateHistory(int historyLength = 128, T initial = default)
+    public StateHistory(int historyLength = 512, T initial = default)
     {
         _history = new T[historyLength];
         Push(initial);
@@ -44,4 +46,18 @@ public class StateHistory<T>
 
     public T Current => this[0];
     public T Last => this[1];
+
+
+
+    public IEnumerator<T> GetEnumerator()
+    {
+        for (int i = 0; i < _history.Length; i++)
+        {
+            yield return this[i];
+        }
+    }
+
+
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

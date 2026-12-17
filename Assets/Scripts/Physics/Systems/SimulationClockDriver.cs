@@ -1,16 +1,17 @@
 
 using System;
+using UnityEngine;
 
 
 
 public class SimulationClockDriver
 {
     public double BaseTimeScale = 10.0;
-    public double TimeWarp = 5000.0;
-    public double FixedCoordDt = 5.0;
+    public double TimeWarp = 10.0;
+    public double FixedCoordDt = 0.5;
     public double MaxTimeDilation = 50.0;
     public int MaxSubstepsPerFrame = 128;
-    public bool TieToPlayerClock = false;
+    public bool TieToPlayerClock = true;
 
     public double GlobalCoordTime { get; private set; }
     private double _clockAccumulator;
@@ -19,34 +20,29 @@ public class SimulationClockDriver
 
     public void AdvanceFrame(double realDeltaTime, int playerIndex, PhaseState[] bodies, Action<double> stepAllBodies)
     {
-        var targetStep = realDeltaTime * BaseTimeScale * TimeWarp;
-        _clockAccumulator += targetStep;
+        _clockAccumulator += realDeltaTime * BaseTimeScale * TimeWarp;
 
         var steps = 0;
-        while (_clockAccumulator >= 1e-9 && steps < MaxSubstepsPerFrame)
+        while (steps < MaxSubstepsPerFrame)
         {
-            if (TieToPlayerClock && bodies != null && playerIndex >= 0 && playerIndex < bodies.Length)
+            var rate = 1.0;
+            if (TieToPlayerClock
+                && bodies != null
+                && playerIndex >= 0
+                && playerIndex < bodies.Length
+                && bodies[playerIndex].removed == 0
+                && bodies[playerIndex].dtaudt > 0.0)
             {
-                var player = bodies[playerIndex];
-                var u0Player = player.mass > 1e-9 ? player.p.x / player.mass : 1.0;
-                var clampedU0 = Math.Clamp(u0Player, 1.0, MaxTimeDilation);
-                var dTauThisStep = FixedCoordDt / clampedU0;
-
-                if (_clockAccumulator < dTauThisStep) break;
-
-                stepAllBodies(FixedCoordDt);
-                GlobalCoordTime += FixedCoordDt;
-                _clockAccumulator -= dTauThisStep;
-            }
-            else
-            {
-                if (_clockAccumulator < FixedCoordDt) break;
-
-                stepAllBodies(FixedCoordDt);
-                GlobalCoordTime += FixedCoordDt;
-                _clockAccumulator -= FixedCoordDt;
+                rate = Math.Max(bodies[playerIndex].dtaudt, 1.0 / MaxTimeDilation);
+                Debug.Log($"Tie to player clock. Rate: {rate}");
             }
 
+            var cost = FixedCoordDt * rate;
+            if (_clockAccumulator < cost) break;
+
+            stepAllBodies(FixedCoordDt);
+            GlobalCoordTime += FixedCoordDt;
+            _clockAccumulator -= cost;
             steps++;
         }
 

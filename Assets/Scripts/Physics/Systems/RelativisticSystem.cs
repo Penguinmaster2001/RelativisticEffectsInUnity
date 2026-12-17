@@ -10,11 +10,10 @@ public partial class RelativisticSystem : MonoBehaviour
 {
     public IHamiltonianIntegrator Integrator;
     public CentralBody CentralBody;
-    public ControllableBody ControllableBody;
     public List<RelativisticBody> Bodies;
+    public int PlayerInd = 0;
     public PhaseState[] BodyStates;
     private IMetric Metric = new Flat();
-    private GrSystem grSystem;
     public BodySpawner Spawner;
     public SimulationClockDriver SimulationDriver = new();
 
@@ -25,14 +24,31 @@ public partial class RelativisticSystem : MonoBehaviour
         Integrator ??= new ImplicitMidpointIntegrator();
         UpdateMetric();
 
-        if (Spawner == null)
+        if (Metric is not Kerr kerr)
         {
-            Debug.LogError($"{nameof(RelativisticSystem)}: Spawner is not assigned.", this);
+            Debug.LogError("No central body.");
             enabled = false;
             return;
         }
 
-        Bodies = Spawner.SpawnBodies(Metric) ?? new List<RelativisticBody>();
+        if (!KerrInitialStateGenerator.TryCreateBoundInclinedState(kerr, new()
+        {
+            BodyMass = 0.001,
+            RadiusR0 = 5.0,
+            SpeedScale = 1.0005
+        },
+            out var state, out var reason))
+        {
+            Debug.LogError(reason); enabled = false;
+            return;
+        }
+        Bodies[0].PushState(state);
+
+        if (Spawner != null)
+        {
+            Bodies.AddRange(Spawner.SpawnBodies(Metric));
+        }
+
         BodyStates = Bodies.Select(b => b.Trajectory.Current).ToArray();
     }
 
@@ -45,35 +61,18 @@ public partial class RelativisticSystem : MonoBehaviour
         int count = Mathf.Min(Bodies.Count, BodyStates.Length);
         if (count == 0) return;
 
-        SimulationDriver.AdvanceFrame(
-            Time.fixedDeltaTime,
-            0,
-            BodyStates,
-            (dt) =>
-            {
-                if (UseBurstSolver)
-                {
-                    StepAllBodiesBurst(dt, count);
-                }
-                else
-                {
-                    for (int i = 0; i < count; i++)
-                    {
-                        BodyStates[i] = KickDriftSolver.StepKickDriftKick(
-                            i,
-                            Bodies[i].Trajectory.Current,
-                            grSystem,
-                            Integrator,
-                            null,
-                            Metric,
-                            dt);
-                    }
-                }
-            });
+        SimulationDriver.AdvanceFrame(Time.fixedDeltaTime, PlayerInd, BodyStates, dt => StepAllBodiesBurst(dt, count));
 
         for (int i = 0; i < count; i++)
         {
-            Bodies[i].PushState(BodyStates[i]);
+            if (BodyStates[i].removed != 0)
+            {
+                Bodies[i].gameObject.SetActive(false);
+            }
+            else
+            {
+                Bodies[i].PushState(BodyStates[i]);
+            }
         }
     }
 
@@ -91,7 +90,5 @@ public partial class RelativisticSystem : MonoBehaviour
         {
             Metric = new Kerr(CentralBody.Mass, CentralBody.Spin);
         }
-
-        grSystem = new(Metric);
     }
 }
