@@ -34,6 +34,11 @@ public static class LinearAlgebra
         => new((float)v[1], (float)v[2], (float)v[3]);
 
 
+    
+    public static double4 ToDouble4(this Vector3 v, double t = 0.0)
+        => new(t, v.x, v.y, v.z);
+
+
 
     public static Matrix4x4 Subtract(this Matrix4x4 m, Matrix4x4 n)
         => new(

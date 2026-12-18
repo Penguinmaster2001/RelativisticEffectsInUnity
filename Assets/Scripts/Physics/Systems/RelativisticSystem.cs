@@ -65,6 +65,8 @@ public partial class RelativisticSystem : MonoBehaviour
 
     private void Start()
     {
+        Physics.simulationMode = SimulationMode.Script;
+        
         Integrator ??= new ImplicitMidpointIntegrator();
         UpdateMetric();
 

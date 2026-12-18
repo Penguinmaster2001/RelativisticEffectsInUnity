@@ -69,21 +69,21 @@ public struct KerrKickDriftKickJob : IJob
         var m = s.mass;
         var h = Dt;
         var pScale = math.max(math.cmax(math.abs(p0)), 1e-30);   // relative tolerance on p
-        double pt, dtau;
-        var f0 = EvalKerrRhs(q0, p0, m, out pt);
+        double dtau;
+        var f0 = EvalKerrRhs(q0, p0, m);
 
         if (Integrator == IntegratorKind.GaussLegendre4)
         {
             const double r36 = 0.28867513459481287;   // sqrt(3)/6
             double c1 = 0.5 - r36, c2 = 0.5 + r36;
-            var k1 = EvalKerrRhs(q0 + f0.dq * (h * c1), p0 + f0.dp * (h * c1), m, out pt);
-            var k2 = EvalKerrRhs(q0 + f0.dq * (h * c2), p0 + f0.dp * (h * c2), m, out pt);
+            var k1 = EvalKerrRhs(q0 + f0.dq * (h * c1), p0 + f0.dp * (h * c1), m);
+            var k2 = EvalKerrRhs(q0 + f0.dq * (h * c2), p0 + f0.dp * (h * c2), m);
             for (int it = 0; it < MaxIterations; it++)
             {
                 var n1 = EvalKerrRhs(q0 + h * (0.25 * k1.dq + (0.25 - r36) * k2.dq),
-                                     p0 + h * (0.25 * k1.dp + (0.25 - r36) * k2.dp), m, out pt);
+                                     p0 + h * (0.25 * k1.dp + (0.25 - r36) * k2.dp), m);
                 var n2 = EvalKerrRhs(q0 + h * ((0.25 + r36) * k1.dq + 0.25 * k2.dq),
-                                     p0 + h * ((0.25 + r36) * k1.dp + 0.25 * k2.dp), m, out pt);
+                                     p0 + h * ((0.25 + r36) * k1.dp + 0.25 * k2.dp), m);
                 var err = h * math.max(
                     math.max(math.cmax(math.abs(n1.dq - k1.dq)), math.cmax(math.abs(n2.dq - k2.dq))),
                     math.max(math.cmax(math.abs(n1.dp - k1.dp)), math.cmax(math.abs(n2.dp - k2.dp))) / pScale);
@@ -103,7 +103,7 @@ public struct KerrKickDriftKickJob : IJob
             {
                 for (int it = 0; it < MaxIterations; it++)
                 {
-                    var d = EvalKerrRhs(0.5 * (q0 + q1), 0.5 * (p0 + p1), m, out pt);
+                    var d = EvalKerrRhs(0.5 * (q0 + q1), 0.5 * (p0 + p1), m);
                     double4 qn = q0 + d.dq * h, pn = p0 + d.dp * h;
                     var err = math.max(math.cmax(math.abs(qn - q1)),
                                        math.cmax(math.abs(pn - p1)) / pScale);
@@ -147,6 +147,7 @@ public struct KerrKickDriftKickJob : IJob
 
 
 
+    private PhaseDerivatives EvalKerrRhs(double4 x, double4 p, double m) => EvalKerrRhs(x, p, m, out _);
     private PhaseDerivatives EvalKerrRhs(double4 x, double4 p, double m, out double pt)
     {
         var a = CentralSpin;

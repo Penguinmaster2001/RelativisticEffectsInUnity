@@ -14,7 +14,7 @@ public class SimulationClockDriver : MonoBehaviour
     public double MaxCoordDtTimeWarp = 100.0;
     public double MaxTimeDilation = 50.0;
     public int MaxSubstepsPerFrame = 128;
-    public double FrameTimeBudget = 0.5 / 60.0;
+    public double FrameStepTimeBudget = 0.5 / 60.0;
     public bool TieToPlayerClock = true;
 
     public double GlobalCoordTime { get; private set; }
@@ -30,7 +30,7 @@ public class SimulationClockDriver : MonoBehaviour
 
         var steps = 0;
         var start = Time.realtimeSinceStartupAsDouble;
-        while (steps < MaxSubstepsPerFrame && Time.realtimeSinceStartupAsDouble - start < FrameTimeBudget)
+        while (steps < MaxSubstepsPerFrame && Time.realtimeSinceStartupAsDouble - start < FrameStepTimeBudget)
         {
             var rate = 1.0;
             if (TieToPlayerClock
@@ -52,7 +52,7 @@ public class SimulationClockDriver : MonoBehaviour
             steps++;
         }
 
-        if (steps == MaxSubstepsPerFrame || Time.realtimeSinceStartupAsDouble - start >= FrameTimeBudget)
+        if (steps == MaxSubstepsPerFrame || Time.realtimeSinceStartupAsDouble - start >= FrameStepTimeBudget)
         {
             Debug.LogWarning($"Sim can't keep up! ({_clockAccumulator} seconds behind this frame!)");
 

@@ -18,8 +18,10 @@ public struct PhaseState
 
 
 
-    public readonly Vector3 Position3 => new((float)q[1], (float)q[2], (float)q[3]);
-    public readonly Vector3 Momentum3 => new((float)p[1], (float)p[2], (float)p[3]);
+    public readonly Vector3 Position3 => q.SpaceF();
+    public readonly Vector3 Momentum3 => p.SpaceF();
+
+    public readonly double4 Velocity => p / mass;
 
 
 

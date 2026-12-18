@@ -16,12 +16,20 @@ public class PlayerThrustController : MonoBehaviour
 
 
 
+    private void Start()
+    {
+        print($"Start player thrust controller {name}");
+        _rb = GetComponent<Rigidbody>();
+    }
+
+
+
     private void FixedUpdate()
     {
         var yaw = Input.GetAxisRaw("Yaw");
         var pitch = Input.GetAxisRaw("Pitch");
 
-        Body.transform.Rotate(180.0f * Time.fixedDeltaTime * new Vector3(pitch, yaw, 0.0f), Space.Self);
+        ReferenceFrame.transform.Rotate(180.0f * Time.fixedDeltaTime * new Vector3(pitch, yaw, 0.0f), Space.Self);
 
         if (_rb != null)
         {
@@ -33,7 +41,12 @@ public class PlayerThrustController : MonoBehaviour
 
     public double4 GetExternalForce4(bool? scaleByBodyMass = null)
     {
-        if (Body == null) return double4.zero;
+        var massScale = 1.0;
+        if (scaleByBodyMass ?? ScaleByBodyMass)
+        {
+            if (Body == null) return double4.zero;
+            massScale = Body.Mass > 1e-12 ? Body.Mass : 1.0;
+        }
 
         var basis = ReferenceFrame != null
             ? ReferenceFrame
@@ -59,12 +72,6 @@ public class PlayerThrustController : MonoBehaviour
             ? ThrustMagnitude
             : VerticalThrustMagnitude;
 
-        var massScale = 1.0;
-        if (scaleByBodyMass ?? ScaleByBodyMass)
-        {
-            double m = Body.Trajectory.Current.mass;
-            massScale = m > 1e-12 ? m : 1.0;
-        }
 
         var force3 = new double3(worldDir.x, worldDir.y, worldDir.z) * (mag * massScale);
         return new(0.0, force3.x, force3.y, force3.z);
