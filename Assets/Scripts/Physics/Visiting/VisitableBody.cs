@@ -28,7 +28,7 @@ public class VisitableBody : MonoBehaviour
         VisitEvent ??= new();
         LeaveEvent ??= new();
 
-        if (!TryGetComponent(out Physics) || !Physics.TryInitialize(Basis.gameObject))
+        if (!TryGetComponent(out Physics) || !Physics.TryInitialize())
         {
             Physics = null;
         }
@@ -58,9 +58,9 @@ public class VisitableBody : MonoBehaviour
 
     public void Visit(VisitingBody body)
     {
-        if (Physics != null)
+        if (Physics != null && body.VisitorPhysics != null)
         {
-            Physics.Add(body.FollowingObject, PhysicsRegion.TransformSync.SyncWithRegion);
+            Physics.Add(body.VisitorPhysics);
         }
         Visitors.Add(body);
         VisitEvent.Invoke(body, this);
@@ -70,11 +70,11 @@ public class VisitableBody : MonoBehaviour
 
     public void Leave(VisitingBody body)
     {
-        if (Physics != null)
-        {
-            Physics.Remove(body.FollowingObject);
-        }
-        Visitors.Remove(body);
         LeaveEvent.Invoke(body, this);
+        Visitors.Remove(body);
+        if (Physics != null && body.VisitorPhysics != null)
+        {
+            Physics.Remove(body.VisitorPhysics);
+        }
     }
 }

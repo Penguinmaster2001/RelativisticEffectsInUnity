@@ -1,27 +1,48 @@
 
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using Random = UnityEngine.Random;
 
 
 
 [RequireComponent(typeof(VisitableBody))]
 public class PhysicsRegion : MonoBehaviour
 {
+    public enum ActivationKind : byte
+    {
+        None = 0b00,
+        Region = 0b01,
+        World = 0b10,
+        Both = 0b11,
+    }
+
+
+
+    public enum InstanceKind : byte
+    {
+        World = ActivationKind.World,
+        Region = ActivationKind.Region,
+    }
+
+
+
     /// <summary>
-    /// Determines how objects are synced in the physics region.
+    /// Determines which instance controls the motion of both.
     /// </summary>
-    public enum TransformSync
+    public enum TransformSync : byte
     {
         /// <summary>
-        /// Objects outside the region are synced with objects inside
+        /// The region instance follows the world instance.
         /// </summary>
-        SyncWithRegion,
+        SyncWithWorld = ActivationKind.World,
 
         /// <summary>
-        /// Objects inside the region are synced with objects inside.
+        /// The world instance follows the region instance.
         /// </summary>
-        SyncWithGlobal,
+        SyncWithRegion = ActivationKind.Region,
     }
 
 
@@ -29,19 +50,21 @@ public class PhysicsRegion : MonoBehaviour
     public string Name;
     private Scene _scene;
     private PhysicsScene _physicsScene;
-    private GameObject _rootRegion;
-    private readonly Dictionary<GameObject, (TransformSync transformSync, GameObject go)> _sceneTracking = new();
+    public VisitorPhysics RegionRoot;
+    private VisitorPhysics _regionRootRegionInstance;
+    private readonly Dictionary<VisitorPhysics, VisitorPhysics> _sceneTracking = new();
+
+
+    public IReadOnlyCollection<VisitorPhysics> WorldInstances => _sceneTracking.Keys;
+    public IReadOnlyCollection<VisitorPhysics> RegionInstances => _sceneTracking.Values;
 
 
 
     public void Simulate(float dt)
     {
-        foreach (var kvp in _sceneTracking)
+        foreach (var worldInstance in WorldInstances)
         {
-            if (kvp.Value.transformSync == TransformSync.SyncWithGlobal)
-            {
-                kvp.Value.go.transform.SetPositionAndRotation(kvp.Key.transform.position, kvp.Key.transform.rotation);
-            }
+            worldInstance.PhysicsSync();
         }
 
         _physicsScene.Simulate(dt);
@@ -53,13 +76,13 @@ public class PhysicsRegion : MonoBehaviour
     {
         foreach (var kvp in _sceneTracking)
         {
-            switch (kvp.Value.transformSync)
+            switch (kvp.Value.TransformSync)
             {
-                case TransformSync.SyncWithGlobal:
-                    kvp.Value.go.transform.SetPositionAndRotation(kvp.Key.transform.position, kvp.Key.transform.rotation);
+                case TransformSync.SyncWithWorld:
+                    kvp.Key.Sync();
                     break;
                 case TransformSync.SyncWithRegion:
-                    kvp.Key.transform.SetPositionAndRotation(kvp.Value.go.transform.position, kvp.Value.go.transform.rotation);
+                    kvp.Value.Sync();
                     break;
             }
         }
@@ -67,7 +90,7 @@ public class PhysicsRegion : MonoBehaviour
 
 
 
-    public bool TryInitialize(GameObject root)
+    internal bool TryInitialize()
     {
         if (string.IsNullOrWhiteSpace(Name))
         {
@@ -80,46 +103,51 @@ public class PhysicsRegion : MonoBehaviour
             return false;
         }
 
-        _rootRegion = Add(root, TransformSync.SyncWithGlobal);
+        _regionRootRegionInstance = Add(RegionRoot);
 
         return true;
     }
 
 
 
-    public GameObject Add(GameObject go, TransformSync transformSync = TransformSync.SyncWithGlobal)
+    public VisitorPhysics Add(VisitorPhysics vp)
     {
-        var sceneInstance = Instantiate(go, new InstantiateParameters()
+        var regionInstance = Instantiate(vp.gameObject, new InstantiateParameters()
         {
-            parent = _rootRegion != null ? _rootRegion.transform : null,
+            parent = _regionRootRegionInstance != null ? _regionRootRegionInstance.transform : null,
             scene = _scene,
             worldSpace = true,
         });
+        var regionPhysics = regionInstance.GetComponent<VisitorPhysics>();
+        _sceneTracking.Add(vp, regionPhysics);
 
-        Destroy(sceneInstance.GetComponent<Renderer>());
-        foreach (var renderer in sceneInstance.GetComponentsInChildren<Renderer>())
-        {
-            Destroy(renderer);
-        }
+        CallOnMatchingComponents<Renderer>(regionInstance, Destroy);
+        CallOnMatchingComponents<AudioListener>(regionInstance, Destroy);
+        CallOnMatchingComponents<UniversalAdditionalCameraData>(regionInstance, Destroy);
+        CallOnMatchingComponents<Camera>(regionInstance, Destroy);
 
-        print($"Adding {go.name}\t{go.transform.position}\t{sceneInstance.transform.position}");
+        vp.OtherInstance = regionPhysics;
+        regionPhysics.OtherInstance = vp;
 
-        // sceneInstance.transform.SetParent(null, true);
-        // SceneManager.MoveGameObjectToScene(sceneInstance, _scene);
-        _sceneTracking.Add(go, (transformSync, sceneInstance));
-        print($"Added {go.name}\t{go.transform.position}\t{sceneInstance.transform.position}");
+        CallOnMatchingComponents<PhysicsRegionAware>(vp.gameObject, pra => pra.EnterPhysicsRegion(this, InstanceKind.World));
+        CallOnMatchingComponents<PhysicsRegionAware>(regionInstance, pra => pra.EnterPhysicsRegion(this, InstanceKind.Region));
 
-        return sceneInstance;
+        return regionPhysics;
     }
 
 
 
-    public void Remove(GameObject go)
+    public void Remove(VisitorPhysics vp)
     {
-        if (_sceneTracking.Remove(go, out var sceneInstance))
+        if (_sceneTracking.Remove(vp, out var sceneInstance))
         {
-            Destroy(sceneInstance.go);
+            CallOnMatchingComponents<PhysicsRegionAware>(vp.gameObject, pra => pra.ExitPhysicsRegion());
+            CallOnMatchingComponents<PhysicsRegionAware>(vp.gameObject, pra => pra.ExitPhysicsRegion());
+
+            Destroy(sceneInstance.gameObject);
         }
+
+        vp.OtherInstance = null;
     }
 
 
@@ -139,5 +167,20 @@ public class PhysicsRegion : MonoBehaviour
         _physicsScene = _scene.GetPhysicsScene();
 
         return true;
+    }
+
+
+
+    private void CallOnMatchingComponents<T>(GameObject go, Action<T> action) where T : Component
+    {
+        if (go.TryGetComponent<T>(out var co))
+        {
+            action(co);
+        }
+
+        foreach (var comp in go.GetComponentsInChildren<T>())
+        {
+            action(comp);
+        }
     }
 }

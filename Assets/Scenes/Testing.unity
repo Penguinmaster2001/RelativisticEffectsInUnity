@@ -1527,6 +1527,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -4119008259889110132, guid: 877eecba2721f9b6e8d75824882744a2, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 877eecba2721f9b6e8d75824882744a2, type: 3}
       propertyPath: m_Name
       value: craft_speederA
@@ -1547,10 +1551,10 @@ PrefabInstance:
       addedObject: {fileID: 585971690}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 877eecba2721f9b6e8d75824882744a2, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 585971691}
+      addedObject: {fileID: 585971692}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 877eecba2721f9b6e8d75824882744a2, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 585971692}
+      addedObject: {fileID: 585971693}
     - targetCorrespondingSourceObject: {fileID: 8220092636721119531, guid: 877eecba2721f9b6e8d75824882744a2, type: 3}
       insertIndex: -1
       addedObject: {fileID: 931442164}
@@ -1577,54 +1581,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 934b14b7db97746319f82ff785d9f1e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerThrustController
+  _activationKind: 3
   Body: {fileID: 914584728}
   ReferenceFrame: {fileID: 585971688}
   ThrustMagnitude: 0.02
   VerticalThrustMagnitude: 0.02
   ScaleByBodyMass: 1
---- !u!114 &585971691
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 585971686}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0f4d232e37cd0cb2186230ce6feb94ae, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::VisitorPhysicsManager
-  EventsSetInEditor: 0
-  RigidbodyAdd:
-    m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 585971690}
-        m_TargetAssemblyTypeName: PlayerThrustController, Assembly-CSharp
-        m_MethodName: RigidBodyAdd
-        m_Mode: 0
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
-  RigidbodyRemove:
-    m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 585971690}
-        m_TargetAssemblyTypeName: PlayerThrustController, Assembly-CSharp
-        m_MethodName: RigidBodyRemove
-        m_Mode: 0
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+  TurnSpeed: 20
 --- !u!54 &585971692
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1652,6 +1615,21 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &585971693
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 585971686}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f4d232e37cd0cb2186230ce6feb94ae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VisitorPhysics
+  _activationKind: 1
+  Rigidbody: {fileID: 0}
+  TransformSync: 1
 --- !u!1001 &819089759
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1664,6 +1642,10 @@ PrefabInstance:
       propertyPath: Basis
       value: 
       objectReference: {fileID: 1158766885}
+    - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: Physics
+      value: 
+      objectReference: {fileID: 819089764}
     - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: VisitRadius
       value: 25
@@ -1726,6 +1708,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4595133061868528512, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       insertIndex: -1
       addedObject: {fileID: 819089764}
+    - targetCorrespondingSourceObject: {fileID: 7492864769976111656, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1158766886}
   m_SourcePrefab: {fileID: 100100000, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
 --- !u!114 &819089760 stripped
 MonoBehaviour:
@@ -1738,6 +1723,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be03e3c51d883beae9956dbccf5b29ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RelativisticBody
+--- !u!1 &819089761 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7492864769976111656, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+  m_PrefabInstance: {fileID: 819089759}
+  m_PrefabAsset: {fileID: 0}
 --- !u!114 &819089763
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1766,6 +1756,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhysicsRegion
   Name: Test Physics Region
+  RegionRoot: {fileID: 1158766886}
 --- !u!1 &914584725
 GameObject:
   m_ObjectHideFlags: 0
@@ -2161,6 +2152,26 @@ Transform:
 --- !u!4 &1158766885 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1442174990321194600, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+  m_PrefabInstance: {fileID: 819089759}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1158766886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 819089761}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3502d23c80f802824aecd7fa6913d102, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhysicsRegionRoot
+  _activationKind: 1
+  Rigidbody: {fileID: 1158766887}
+  TransformSync: 1
+--- !u!54 &1158766887 stripped
+Rigidbody:
+  m_CorrespondingSourceObject: {fileID: 6585914699081903543, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
   m_PrefabInstance: {fileID: 819089759}
   m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807

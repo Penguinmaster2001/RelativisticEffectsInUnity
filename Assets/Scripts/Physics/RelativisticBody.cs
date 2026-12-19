@@ -1,5 +1,4 @@
 
-using Unity.Mathematics;
 using UnityEngine;
 
 
@@ -12,10 +11,24 @@ public class RelativisticBody : MonoBehaviour
 
     public double Mass => CurrentState.mass;
 
+
+
     public void SetCurrentSystem(RelativisticSystem system)
     {
         CurrentSystem = system;
         transform.SetParent(system.transform, true);
+    }
+
+
+
+    private void Awake()
+    {
+        foreach (var subVP in GetComponentsInChildren<RelativisticBody>())
+        {
+            if (subVP == this) return;
+            Debug.LogWarning($"Any RelativisticBody in children will be destroyed!");
+            Destroy(subVP);
+        }
     }
 
 

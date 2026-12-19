@@ -4,22 +4,24 @@ using UnityEngine;
 
 
 
-public class PlayerThrustController : MonoBehaviour
+[RequireComponent(typeof(VisitorPhysics))]
+public class PlayerThrustController : PhysicsRegionAware
 {
     public RelativisticBody Body;
     public Transform ReferenceFrame;
-    private Rigidbody _rb;
+    private VisitorPhysics _visitorPhysics;
 
     public double ThrustMagnitude = 0.05;
     public double VerticalThrustMagnitude = 0.03;
     public bool ScaleByBodyMass = true;
 
+    public float TurnSpeed;
+
 
 
     private void Start()
     {
-        print($"Start player thrust controller {name}");
-        _rb = GetComponent<Rigidbody>();
+        _visitorPhysics = GetComponent<VisitorPhysics>();
     }
 
 
@@ -29,11 +31,17 @@ public class PlayerThrustController : MonoBehaviour
         var yaw = Input.GetAxisRaw("Yaw");
         var pitch = Input.GetAxisRaw("Pitch");
 
-        ReferenceFrame.transform.Rotate(180.0f * Time.fixedDeltaTime * new Vector3(pitch, yaw, 0.0f), Space.Self);
-
-        if (_rb != null)
+        if (InstanceKind == PhysicsRegion.InstanceKind.Region)
         {
-            _rb.AddForce(GetExternalForce4(false).SpaceF());
+            if (_visitorPhysics.Rigidbody != null)
+            {
+                _visitorPhysics.Rigidbody.AddRelativeTorque(TurnSpeed * new Vector3(pitch, yaw, 0.0f), ForceMode.Acceleration);
+                _visitorPhysics.Rigidbody.AddForce(GetExternalForce4(false).SpaceF());
+            }
+        }
+        else if (ShouldBeActive)
+        {
+            ReferenceFrame.transform.Rotate(180.0f * Time.fixedDeltaTime * new Vector3(pitch, yaw, 0.0f), Space.Self);
         }
     }
 
@@ -75,19 +83,5 @@ public class PlayerThrustController : MonoBehaviour
 
         var force3 = new double3(worldDir.x, worldDir.y, worldDir.z) * (mag * massScale);
         return new(0.0, force3.x, force3.y, force3.z);
-    }
-
-
-
-    public void RigidBodyAdd(Rigidbody rb)
-    {
-        _rb = rb;
-    }
-
-
-
-    public void RigidBodyRemove(Rigidbody rb)
-    {
-        _rb = null;
     }
 }

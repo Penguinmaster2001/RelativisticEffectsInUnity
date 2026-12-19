@@ -32,7 +32,7 @@ public class VisitingBody : MonoBehaviour
     public UnityEvent<VisitingBody, VisitableBody> VisitEvent;
     public UnityEvent<VisitingBody, VisitableBody> LeaveEvent;
 
-    public VisitorPhysicsManager VisitorPhysics { get; private set; }
+    public VisitorPhysics VisitorPhysics { get; private set; } = null;
 
 
 
@@ -41,7 +41,12 @@ public class VisitingBody : MonoBehaviour
         FreeBody = GetComponent<RelativisticBody>();
         VisitEvent ??= new();
         LeaveEvent ??= new();
-        VisitorPhysics = FollowingObject.GetComponent<VisitorPhysicsManager>();
+
+        var vp = GetComponentInChildren<VisitorPhysics>();
+        if (vp != null && vp.isActiveAndEnabled)
+        {
+            VisitorPhysics = vp;
+        }
     }
 
 
@@ -68,7 +73,6 @@ public class VisitingBody : MonoBehaviour
 
         Visiting = body;
         FreeBody.CurrentSystem = Visiting.Body.CurrentSystem;
-        // FollowingObject.transform.SetParent(Visiting.Basis, true);
 
         var frame = HostFrameNow(out var gH);
         var vis = FreeBody.CurrentState;
