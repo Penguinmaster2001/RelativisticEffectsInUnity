@@ -1,5 +1,4 @@
 
-using System.Text;
 using UnityEngine;
 
 
@@ -20,15 +19,14 @@ public abstract class PhysicsRegionAware : MonoBehaviour
     /// When this component should be active.
     /// </summary>
     /// <seealso cref="PhysicsRegion.ActivationKind"/>
-    [SerializeField]
-    protected PhysicsRegion.ActivationKind _activationKind = PhysicsRegion.ActivationKind.Region;
-    public virtual PhysicsRegion.ActivationKind ActivationKind { get => _activationKind; set => _activationKind = value; }
+    public abstract PhysicsRegion.ActivationKind ActivationKind { get; }
 
     /// <summary>
     /// The <see cref="PhysicsRegion"/> this component is currently inside,
     /// <see langword="null"/> if not inside a physics region.
     /// </summary>
     public PhysicsRegion CurrentPhysicsRegion { get; private set; } = null;
+    public double SpeedOfLight => CurrentPhysicsRegion != null ? CurrentPhysicsRegion.SpeedOfLight : 1.0;
 
     /// <summary>
     /// <see langword="true"/> if inside a <see cref="PhysicsRegion"/>, otherwise <see langword="false"/>
@@ -45,7 +43,15 @@ public abstract class PhysicsRegionAware : MonoBehaviour
     /// <see langword="true"/> if this instance should be active according to <see cref="ActivationKind"/> and
     /// <see cref="InstanceKind"/>, otherwise <see langword="false"/>
     /// </summary>
-    public bool ShouldBeActive => ActivationKind.HasFlag((PhysicsRegion.ActivationKind)InstanceKind);
+    public bool ShouldBeActive => ActivationKind switch
+    {
+        PhysicsRegion.ActivationKind.OnlyRegion => InstanceKind == PhysicsRegion.InstanceKind.Region,
+        PhysicsRegion.ActivationKind.Switch =>
+            (InPhysicsRegion && (InstanceKind == PhysicsRegion.InstanceKind.Region))
+            || (!InPhysicsRegion && (InstanceKind == PhysicsRegion.InstanceKind.World)),
+        PhysicsRegion.ActivationKind.Both => true,
+        _ => false,
+    };
 
 
 
@@ -71,6 +77,42 @@ public abstract class PhysicsRegionAware : MonoBehaviour
 
 
 
+    protected virtual void FixedUpdate()
+    {
+        if (ShouldBeActive)
+        {
+            switch (InstanceKind)
+            {
+                case PhysicsRegion.InstanceKind.Region:
+                    RegionInstanceFixedUpdate();
+                    break;
+                case PhysicsRegion.InstanceKind.World:
+                    WorldInstanceFixedUpdate();
+                    break;
+            }
+        }
+    }
+
+
+
+    protected virtual void Update()
+    {
+        if (ShouldBeActive)
+        {
+            switch (InstanceKind)
+            {
+                case PhysicsRegion.InstanceKind.Region:
+                    RegionInstanceUpdate();
+                    break;
+                case PhysicsRegion.InstanceKind.World:
+                    WorldInstanceUpdate();
+                    break;
+            }
+        }
+    }
+
+
+
     /// <summary>
     /// Called immediately after entering physics region. In particular, members <see cref="CurrentPhysicsRegion"/>,
     /// <see cref="InPhysicsRegion"/>, <see cref="ShouldBeActive"/>, and <see cref="InstanceKind"/> are correctly set.
@@ -90,4 +132,14 @@ public abstract class PhysicsRegionAware : MonoBehaviour
     /// This method is called on the World instance before the Region instance.
     /// </summary>
     protected virtual void OnExitPhysicsRegion() { }
+
+
+
+    protected virtual void RegionInstanceFixedUpdate() { }
+    protected virtual void WorldInstanceFixedUpdate() { }
+
+
+
+    protected virtual void RegionInstanceUpdate() { }
+    protected virtual void WorldInstanceUpdate() { }
 }

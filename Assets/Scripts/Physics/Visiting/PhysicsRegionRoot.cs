@@ -5,6 +5,10 @@ using UnityEditor;
 
 public sealed class PhysicsRegionRoot : VisitorPhysics
 {
+    public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.OnlyRegion;
+
+
+    
     protected override void Start()
     {
         base.Start();

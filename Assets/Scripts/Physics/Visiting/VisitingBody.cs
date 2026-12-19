@@ -19,11 +19,9 @@ public class VisitingBody : MonoBehaviour
     public RelativisticBody FreeBody { get; private set; }
 
     /// <summary>
-    /// The gameobject that this Visitingbody manages
+    /// The <see cref="GameObject"/> that this <see cref="VisitingBody"/> manages
     /// </summary>
     public GameObject FollowingObject;
-
-    public double ZoneLightSpeed = 1.0;
 
     public bool CurrentlyVisiting => Visiting != null;
 
@@ -33,6 +31,7 @@ public class VisitingBody : MonoBehaviour
     public UnityEvent<VisitingBody, VisitableBody> LeaveEvent;
 
     public VisitorPhysics VisitorPhysics { get; private set; } = null;
+    private RelativisticRigidbody Rrb => VisitorPhysics == null ? null : VisitorPhysics.Rigidbody;
 
 
 
@@ -46,6 +45,11 @@ public class VisitingBody : MonoBehaviour
         if (vp != null && vp.isActiveAndEnabled)
         {
             VisitorPhysics = vp;
+
+            if (VisitorPhysics.Rigidbody != null)
+            {
+                VisitorPhysics.Rigidbody.Mass = FreeBody.Mass;
+            }
         }
     }
 
@@ -74,18 +78,16 @@ public class VisitingBody : MonoBehaviour
         Visiting = body;
         FreeBody.CurrentSystem = Visiting.Body.CurrentSystem;
 
-        var frame = HostFrameNow(out var gH);
+        var frame = HostFrameNow(out var gH, Visiting.Body.CurrentState);
         var vis = FreeBody.CurrentState;
         var uVis = FrameTransfer.FourVelocity(gH, vis.p.yzw, vis.mass);
-        var w = FrameTransfer.Relative(gH, frame, uVis, out _);
-        if (VisitorPhysics != null && VisitorPhysics.TryGetComponent<Rigidbody>(out var rb))
+        if (Rrb != null)
         {
-            rb.linearVelocity = (float3)(w * ZoneLightSpeed);
+            Rrb.ApplySpeedLimit();
+            Rrb.FourVelocity = FrameTransfer.ToTetrad(gH, frame, uVis);
         }
-
         Visiting.Visit(this);
         VisitEvent.Invoke(this, body);
-        print($"Visiting {Visiting.name}");
     }
 
 
@@ -94,24 +96,21 @@ public class VisitingBody : MonoBehaviour
     {
         if (CurrentlyVisiting)
         {
-            var systemQ = new double4(FreeBody.CurrentSystem.transform.worldToLocalMatrix * FollowingObject.transform.position).xyz;
+            var systemQ = (double3)(float3)FreeBody.CurrentSystem.transform.InverseTransformPoint(FollowingObject.transform.position);
             var frame = HostFrameNow(out var gH);
             var host = Visiting.Body.CurrentState;
-            var w = double3.zero;
-
-            if (VisitorPhysics != null && VisitorPhysics.TryGetComponent<Rigidbody>(out var rb))
-            {
-                w = (double3)(float3)rb.linearVelocity / ZoneLightSpeed;
-            }
-
-            var u = FrameTransfer.Compose(frame, w);
+            var uT = Rrb != null ? Rrb.FourVelocity : new double4(1.0, 0.0, 0.0, 0.0);
+            var u = FrameTransfer.ComposeTetrad(frame, uT);
             var q = new double4(host.q.x, systemQ);
-            var m = FreeBody.CurrentState.mass;
+            var m = FreeBody.Mass;
+            var prev = FreeBody.CurrentState;
+            var dt = math.max(0.0, host.q.x - prev.q.x);
+
             return new PhaseState
             {
                 q = q,
                 p = m * math.mul(gH, u),
-                tau = FreeBody.CurrentState.tau,
+                tau = prev.tau + dt / u.x,
                 dtaudt = 1.0 / u.x,
                 mass = m,
                 removed = 0
@@ -127,8 +126,6 @@ public class VisitingBody : MonoBehaviour
     {
         if (CurrentlyVisiting)
         {
-            print($"Leaving {Visiting.name}");
-            print($"{FollowingObject.transform.position}\t{FollowingObject.transform.localPosition}\t{OffsetFromVisiting()}");
             FreeBody.PushState(OffsetFromVisiting());
             FollowingObject.transform.SetParent(FreeBody.transform);
             FollowingObject.transform.localPosition = Vector3.zero;
@@ -137,18 +134,16 @@ public class VisitingBody : MonoBehaviour
 
             visiting.Leave(this);
             LeaveEvent.Invoke(this, visiting);
-            print($"{FollowingObject.transform.position}\t{FollowingObject.transform.localPosition}\t{OffsetFromVisiting()}");
-            print($"Left {visiting.name}");
         }
     }
 
 
 
-    private HostFrame HostFrameNow(out double4x4 g)
+    private HostFrame HostFrameNow(out double4x4 g, PhaseState? host = null)
     {
-        var host = Visiting.Body.CurrentState;
-        g = FreeBody.CurrentSystem.Metric.Metric(host.q);
-        var U = FrameTransfer.FourVelocity(g, host.p.yzw, host.mass);
+        var notNullHost = host != null ? host.Value : Visiting.Body.CurrentState;
+        g = FreeBody.CurrentSystem.Metric.Metric(notNullHost.q);
+        var U = FrameTransfer.FourVelocity(g, notNullHost.p.yzw, notNullHost.mass);
         return FrameTransfer.BuildFrame(g, U, double3x3.identity);
     }
 }

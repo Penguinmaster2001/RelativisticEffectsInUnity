@@ -1,28 +1,27 @@
 
-using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 
 
 public class LocalGravity : PhysicsRegionAware
 {
-    public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.Region;
+    public float Radius = 10.0f;
+    public float GravityAtRadius = 10.0f;
+    public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.OnlyRegion;
 
 
 
-    private readonly List<Rigidbody> _rigidbodies = new();
-
-
-
-    protected override void OnEnterPhysicsRegion()
+    protected override void RegionInstanceFixedUpdate()
     {
-        throw new System.NotImplementedException();
-    }
+        foreach (var rb in CurrentPhysicsRegion.RegionInstances.Select(ri => ri.Rigidbody).Where(rb => rb != null))
+        {
+            var dir = transform.position - rb.transform.position;
+            var dist = dir.magnitude;
 
+            if (dist < 1e-3) continue;
 
-
-    protected override void OnExitPhysicsRegion()
-    {
-        throw new System.NotImplementedException();
+            rb.AddForce(dir * (GravityAtRadius * Radius * Radius / (dist * dist * dist)), ForceMode.Acceleration);
+        }
     }
 }

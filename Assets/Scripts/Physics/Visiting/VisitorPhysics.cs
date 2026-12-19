@@ -1,12 +1,12 @@
 
-using UnityEditor;
 using UnityEngine;
 
 
 
 public class VisitorPhysics : PhysicsRegionAware
 {
-    public Rigidbody Rigidbody;
+    public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.Both;
+    public RelativisticRigidbody Rigidbody;
     public PhysicsRegion.TransformSync TransformSync = PhysicsRegion.TransformSync.SyncWithRegion;
     internal VisitorPhysics OtherInstance;
 
@@ -16,16 +16,14 @@ public class VisitorPhysics : PhysicsRegionAware
     {
         if (Rigidbody == null)
         {
-            Rigidbody = GetComponentInChildren<Rigidbody>();
+            Rigidbody = GetComponentInChildren<RelativisticRigidbody>();
 
             if (Rigidbody == null)
             {
-                Debug.LogWarning($"No Rigidbody set or found in {name}");
+                Debug.LogWarning($"No {nameof(RelativisticRigidbody)} set or found in {name}");
                 Destroy(this);
             }
         }
-
-        ActivationKind = PhysicsRegion.ActivationKind.Both;
     }
 
 
@@ -43,24 +41,12 @@ public class VisitorPhysics : PhysicsRegionAware
 
     internal void Sync()
     {
-        if (InstanceKind.HasFlag((PhysicsRegion.InstanceKind)TransformSync))
+        if (((InstanceKind == PhysicsRegion.InstanceKind.World) && (TransformSync == PhysicsRegion.TransformSync.SyncWithWorld))
+        || ((InstanceKind == PhysicsRegion.InstanceKind.Region) && (TransformSync == PhysicsRegion.TransformSync.SyncWithRegion)))
         {
             OtherInstance.transform.SetPositionAndRotation(transform.position, transform.rotation);
-            OtherInstance.Rigidbody.linearVelocity = Rigidbody.linearVelocity;
-            OtherInstance.Rigidbody.angularVelocity = Rigidbody.angularVelocity;
+            OtherInstance.Rigidbody.RelativeVelocity = Rigidbody.RelativeVelocity;
+            OtherInstance.Rigidbody.AngularVelocity = Rigidbody.AngularVelocity;
         }
-    }
-}
-
-
-
-[CustomEditor(typeof(VisitorPhysics), editorForChildClasses: true)]
-public class VisitorPhysicsEditor : Editor
-{
-    public override void OnInspectorGUI()
-    {
-        serializedObject.Update();
-        DrawPropertiesExcluding(serializedObject, "_activationKind");
-        serializedObject.ApplyModifiedProperties();
     }
 }

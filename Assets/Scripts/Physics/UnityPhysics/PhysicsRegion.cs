@@ -1,6 +1,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -11,20 +12,19 @@ using Random = UnityEngine.Random;
 [RequireComponent(typeof(VisitableBody))]
 public class PhysicsRegion : MonoBehaviour
 {
-    public enum ActivationKind : byte
+    public enum ActivationKind
     {
-        None = 0b00,
-        Region = 0b01,
-        World = 0b10,
-        Both = 0b11,
+        OnlyRegion,
+        Switch,
+        Both,
     }
 
 
 
-    public enum InstanceKind : byte
+    public enum InstanceKind
     {
-        World = ActivationKind.World,
-        Region = ActivationKind.Region,
+        World,
+        Region,
     }
 
 
@@ -32,17 +32,17 @@ public class PhysicsRegion : MonoBehaviour
     /// <summary>
     /// Determines which instance controls the motion of both.
     /// </summary>
-    public enum TransformSync : byte
+    public enum TransformSync
     {
         /// <summary>
         /// The region instance follows the world instance.
         /// </summary>
-        SyncWithWorld = ActivationKind.World,
+        SyncWithWorld,
 
         /// <summary>
         /// The world instance follows the region instance.
         /// </summary>
-        SyncWithRegion = ActivationKind.Region,
+        SyncWithRegion,
     }
 
 
@@ -50,6 +50,9 @@ public class PhysicsRegion : MonoBehaviour
     public string Name;
     private Scene _scene;
     private PhysicsScene _physicsScene;
+
+    private VisitableBody _visitableBody;
+    public double SpeedOfLight => _visitableBody.SpeedOfLight;
     public VisitorPhysics RegionRoot;
     private VisitorPhysics _regionRootRegionInstance;
     private readonly Dictionary<VisitorPhysics, VisitorPhysics> _sceneTracking = new();
@@ -57,17 +60,37 @@ public class PhysicsRegion : MonoBehaviour
 
     public IReadOnlyCollection<VisitorPhysics> WorldInstances => _sceneTracking.Keys;
     public IReadOnlyCollection<VisitorPhysics> RegionInstances => _sceneTracking.Values;
+    public IEnumerable<RelativisticRigidbody> Rigidbodies => RegionInstances
+        .Select(i => i.Rigidbody)
+        .Where(rrb => rrb != null);
 
 
 
-    public void Simulate(float dt)
+    private void Start()
+    {
+        _visitableBody = GetComponent<VisitableBody>();
+    }
+
+
+
+    public void Simulate(double dt)
     {
         foreach (var worldInstance in WorldInstances)
         {
             worldInstance.PhysicsSync();
         }
 
-        _physicsScene.Simulate(dt);
+        foreach (var rrb in Rigidbodies)
+        {
+            rrb.PreStep(dt);
+        }
+        
+        _physicsScene.Simulate((float)dt);
+
+        foreach (var rrb in Rigidbodies)
+        {
+            rrb.PostStep();
+        }
     }
 
 

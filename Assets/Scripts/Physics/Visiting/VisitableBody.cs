@@ -11,14 +11,14 @@ public class VisitableBody : MonoBehaviour
 {
     public float VisitRadius;
     public float VisitLeaveBuffer;
+    public double SpeedOfLight = 1000.0;
     public Transform Basis;
     public RelativisticBody Body { get; private set; }
+    public PhysicsRegion Physics;
     public List<VisitingBody> Visitors = new();
 
     public UnityEvent<VisitingBody, VisitableBody> VisitEvent;
     public UnityEvent<VisitingBody, VisitableBody> LeaveEvent;
-
-    public PhysicsRegion Physics;
 
 
 
@@ -40,7 +40,7 @@ public class VisitableBody : MonoBehaviour
     {
         if (Physics != null)
         {
-            Physics.Simulate((float)Body.CurrentState.dtaudt * Time.fixedDeltaTime);
+            Physics.Simulate(Body.CurrentState.dtaudt * Time.fixedTimeAsDouble);
         }
     }
 

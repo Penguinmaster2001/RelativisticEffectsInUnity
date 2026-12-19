@@ -16,6 +16,7 @@ public class PlayerThrustController : PhysicsRegionAware
     public bool ScaleByBodyMass = true;
 
     public float TurnSpeed;
+    public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.Both;
 
 
 
@@ -26,23 +27,26 @@ public class PlayerThrustController : PhysicsRegionAware
 
 
 
-    private void FixedUpdate()
+    protected override void RegionInstanceFixedUpdate()
     {
         var yaw = Input.GetAxisRaw("Yaw");
         var pitch = Input.GetAxisRaw("Pitch");
 
-        if (InstanceKind == PhysicsRegion.InstanceKind.Region)
+        if (_visitorPhysics.Rigidbody != null)
         {
-            if (_visitorPhysics.Rigidbody != null)
-            {
-                _visitorPhysics.Rigidbody.AddRelativeTorque(TurnSpeed * new Vector3(pitch, yaw, 0.0f), ForceMode.Acceleration);
-                _visitorPhysics.Rigidbody.AddForce(GetExternalForce4(false).SpaceF());
-            }
+            _visitorPhysics.Rigidbody.AddRelativeTorque(TurnSpeed * new Vector3(pitch, yaw, 0.0f), ForceMode.Acceleration);
+            _visitorPhysics.Rigidbody.AddForce(GetExternalForce4(false).SpaceF());
         }
-        else if (ShouldBeActive)
-        {
-            ReferenceFrame.transform.Rotate(180.0f * Time.fixedDeltaTime * new Vector3(pitch, yaw, 0.0f), Space.Self);
-        }
+    }
+
+
+
+    protected override void WorldInstanceFixedUpdate()
+    {
+        var yaw = Input.GetAxisRaw("Yaw");
+        var pitch = Input.GetAxisRaw("Pitch");
+
+        ReferenceFrame.transform.Rotate(180.0f * Time.fixedDeltaTime * new Vector3(pitch, yaw, 0.0f), Space.Self);
     }
 
 

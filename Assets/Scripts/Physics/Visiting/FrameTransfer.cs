@@ -66,4 +66,27 @@ public static class FrameTransfer
         gamma = -Dot(g, u, f.U);
         return new double3(Dot(g, u, f.e1), Dot(g, u, f.e2), Dot(g, u, f.e3)) / gamma;
     }
+
+
+
+    public static double3 ClampRelative(double3 w)
+    {
+        var max2 = 1.0 - 1.0 / (MaxGamma * MaxGamma);
+        var w2 = math.lengthsq(w);
+        return w2 > max2 ? w * math.sqrt(max2 / w2) : w;
+    }
+
+    
+
+    // u^mu components in the host tetrad: (gamma, gamma*w)
+    public static double4 ToTetrad(in double4x4 g, in HostFrame f, double4 u)
+    {
+        var w = Relative(g, f, u, out var gamma);
+        return new double4(gamma, gamma * w);
+    }
+
+
+
+    public static double4 ComposeTetrad(in HostFrame f, double4 uT) =>
+        uT.x * f.U + uT.y * f.e1 + uT.z * f.e2 + uT.w * f.e3;
 }
