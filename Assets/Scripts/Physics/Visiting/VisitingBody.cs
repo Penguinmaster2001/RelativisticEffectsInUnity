@@ -1,4 +1,5 @@
 
+using System;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Events;
@@ -24,6 +25,7 @@ public class VisitingBody : MonoBehaviour
     public GameObject FollowingObject;
 
     public bool CurrentlyVisiting => Visiting != null;
+    private Action<VisitingBody, VisitableBody> _leaveCallback = null;
 
     public bool AutoLeave = true;
 
@@ -70,7 +72,7 @@ public class VisitingBody : MonoBehaviour
 
 
 
-    public void Visit(VisitableBody body)
+    public void Visit(VisitableBody body, Action<VisitingBody, VisitableBody> leaveCallback = null)
     {
         if (AutoLeave && body.OutsideLeaveRadius(this)) return;
         Leave();
@@ -88,6 +90,8 @@ public class VisitingBody : MonoBehaviour
         }
         Visiting.Visit(this);
         VisitEvent.Invoke(this, body);
+
+        _leaveCallback = leaveCallback;
     }
 
 
@@ -134,6 +138,8 @@ public class VisitingBody : MonoBehaviour
 
             visiting.Leave(this);
             LeaveEvent.Invoke(this, visiting);
+            _leaveCallback?.Invoke(this, visiting);
+            _leaveCallback = null;
         }
     }
 

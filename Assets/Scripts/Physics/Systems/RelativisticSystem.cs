@@ -1,11 +1,12 @@
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
 
 
-// https://github.com/Penguinmaster2001/HamiltonianSolver/blob/main/hamiltonian_solver/src/equation/general_relativity.rs
+
 public partial class RelativisticSystem : MonoBehaviour
 {
     public IHamiltonianIntegrator Integrator;
@@ -13,12 +14,25 @@ public partial class RelativisticSystem : MonoBehaviour
     public List<RelativisticBody> Bodies;
     public List<VisitableBody> VisitableBodies;
     public List<VisitingBody> VisitingBodies;
-    public int PlayerInd = 0;
     public PhaseState[] BodyStates;
     public IMetric Metric = new Flat();
     public BodySpawner Spawner;
     public SimulationClockDriver SimulationDriver;
     public FutureTrajectory futureTrajectory;
+
+    private int _timeSyncId = -1;
+    private int _visitingTimeSyncId = -1;
+
+
+
+    public void SetTimeSyncObject(RelativisticBody relativisticBody)
+        => SetTimeSyncObject(Bodies.IndexOf(relativisticBody));
+
+    public void SetTimeSyncObject(int id)
+    {
+        _timeSyncId = id;
+        _visitingTimeSyncId = -1;
+    }
 
 
 
@@ -55,7 +69,20 @@ public partial class RelativisticSystem : MonoBehaviour
                 // TODO: Add config for behavior: keep current or switch to closest
                 if (!visitor.CurrentlyVisiting && visitable.WithinEnterRadius(visitor))
                 {
-                    visitor.Visit(visitable);
+                    Action<VisitingBody, VisitableBody> leaveCallback = null;
+                    if (_timeSyncId > 0 && visitor.FreeBody == Bodies[_timeSyncId])
+                    {
+                        SetTimeSyncObject(visitable.Body);
+                        _visitingTimeSyncId = _timeSyncId;
+                        leaveCallback = (_, _) =>
+                        {
+                            if (_visitingTimeSyncId > 0)
+                            {
+                                SetTimeSyncObject(_visitingTimeSyncId);
+                            }
+                        };
+                    }
+                    visitor.Visit(visitable, leaveCallback);
                 }
             }
         }
@@ -66,7 +93,7 @@ public partial class RelativisticSystem : MonoBehaviour
     private void Start()
     {
         Physics.simulationMode = SimulationMode.Script;
-        
+
         Integrator ??= new ImplicitMidpointIntegrator();
         UpdateMetric();
 
@@ -124,7 +151,14 @@ public partial class RelativisticSystem : MonoBehaviour
             BodyStates[i] = Bodies[i].CurrentState;
         }
 
-        SimulationDriver.AdvanceFrame(Time.fixedDeltaTime, PlayerInd, BodyStates, dt => StepAllBodiesBurst(dt, count));
+        SimulationDriver.AdvanceFrame(Time.fixedDeltaTime, _timeSyncId, BodyStates, dt =>
+        {
+            StepAllBodiesBurst(dt, count);
+            foreach (var visitableBody in VisitableBodies)
+            {
+                visitableBody.Simulate(dt);
+            }
+        });
 
         for (int i = 0; i < count; i++)
         {

@@ -46,7 +46,7 @@ public partial class RelativisticSystem : MonoBehaviour
     private void StepAllBodiesBurst(double dt, int count)
     {
         EnsureBuffers(count);
-        _externalForces[PlayerInd] = PlayerThrust.GetExternalForce4();
+        _externalForces[0] = PlayerThrust.GetExternalForce4();
         NativeArray<PhaseState>.Copy(BodyStates, _states, count);
 
         new KerrKickDriftKickJob

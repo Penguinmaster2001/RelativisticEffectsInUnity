@@ -325,9 +325,9 @@ MonoBehaviour:
   Bodies:
   - {fileID: 914584728}
   - {fileID: 819089760}
+  - {fileID: 1548606229}
   VisitableBodies: []
   VisitingBodies: []
-  PlayerInd: 0
   BodyStates: []
   Spawner: {fileID: 341554595}
   SimulationDriver: {fileID: 341554597}
@@ -1589,7 +1589,7 @@ MonoBehaviour:
   ThrustMagnitude: 0.02
   VerticalThrustMagnitude: 0.02
   ScaleByBodyMass: 1
-  TurnSpeed: 20
+  TurnSpeed: 10
 --- !u!54 &585971692
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1600,7 +1600,7 @@ Rigidbody:
   serializedVersion: 5
   m_Mass: 0.001
   m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_AngularDamping: 1
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -1631,6 +1631,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VisitorPhysics
   Rigidbody: {fileID: 585971694}
   TransformSync: 1
+  Wakeful: 1
 --- !u!114 &585971694
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1643,6 +1644,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4135e3c05e2a67cab852dd8b27704d5e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RelativisticRigidbody
+  mass: 0.001
 --- !u!1001 &819089759
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1795,6 +1797,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhysicsRegion
   Name: Test Physics Region
+  UnityPhysicsTimeStep: 0.011111111111111112
   RegionRoot: {fileID: 1158766886}
 --- !u!1 &914584725
 GameObject:
@@ -2206,6 +2209,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhysicsRegionRoot
   Rigidbody: {fileID: 1158766889}
   TransformSync: 1
+  Wakeful: 0
 --- !u!114 &1158766888
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2232,6 +2236,213 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4135e3c05e2a67cab852dd8b27704d5e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RelativisticRigidbody
+  mass: 1
+--- !u!1001 &1548606218
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3463066095113736303, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_Material
+      value: 
+      objectReference: {fileID: 13400000, guid: c8ea224ab06ea6728b6e98cfa034b43a, type: 2}
+    - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: Basis
+      value: 
+      objectReference: {fileID: 1548606221}
+    - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: Physics
+      value: 
+      objectReference: {fileID: 1548606222}
+    - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: VisitRadius
+      value: 250
+      objectReference: {fileID: 0}
+    - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: SpeedOfLight
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: VisitLeaveBuffer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4595133061868528512, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_Name
+      value: PhysicalBody (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 7058221964453453630, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 7058221964453453630, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 7058221964453453630, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1800
+      objectReference: {fileID: 0}
+    - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 300
+      objectReference: {fileID: 0}
+    - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4595133061868528512, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1548606226}
+    - targetCorrespondingSourceObject: {fileID: 4595133061868528512, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1548606222}
+    - targetCorrespondingSourceObject: {fileID: 7492864769976111656, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1548606223}
+    - targetCorrespondingSourceObject: {fileID: 7492864769976111656, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1548606225}
+    - targetCorrespondingSourceObject: {fileID: 7492864769976111656, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1548606224}
+  m_SourcePrefab: {fileID: 100100000, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+--- !u!1 &1548606219 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4595133061868528512, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+  m_PrefabInstance: {fileID: 1548606218}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1548606220 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7492864769976111656, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+  m_PrefabInstance: {fileID: 1548606218}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1548606221 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1442174990321194600, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+  m_PrefabInstance: {fileID: 1548606218}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1548606222
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1548606219}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 115952d4bef2c4b73a1cc2730914faf8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhysicsRegion
+  Name: Test Physics Region 2
+  UnityPhysicsTimeStep: 0.011111111111111112
+  RegionRoot: {fileID: 1548606223}
+--- !u!114 &1548606223
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1548606220}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3502d23c80f802824aecd7fa6913d102, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhysicsRegionRoot
+  Rigidbody: {fileID: 1548606224}
+  TransformSync: 1
+  Wakeful: 0
+--- !u!114 &1548606224
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1548606220}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4135e3c05e2a67cab852dd8b27704d5e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RelativisticRigidbody
+  mass: 1
+--- !u!114 &1548606225
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1548606220}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 082c1840cecc4392896f0230f21f96e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalGravity
+  Radius: 50
+  GravityAtRadius: 10
+--- !u!114 &1548606226
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1548606219}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c04b2566a8292dcea4abfe9317c6d36, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InitialOrbit
+  SpeedScale: 1
+  RadialSpeedOffset: 0
+  Mass: 0.1
+--- !u!114 &1548606229 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3626903578064782016, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+  m_PrefabInstance: {fileID: 1548606218}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1548606219}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be03e3c51d883beae9956dbccf5b29ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RelativisticBody
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2240,3 +2451,4 @@ SceneRoots:
   - {fileID: 341554594}
   - {fileID: 914584726}
   - {fileID: 819089759}
+  - {fileID: 1548606218}

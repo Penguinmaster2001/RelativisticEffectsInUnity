@@ -48,8 +48,11 @@ public class PhysicsRegion : MonoBehaviour
 
 
     public string Name;
+    public double UnityPhysicsTimeStep = 1.0 / 90.0;
     private Scene _scene;
     private PhysicsScene _physicsScene;
+    private double _accumulatedCoordinateTimeDelta = 0.0;
+    private int _wakefulCount = 0;
 
     private VisitableBody _visitableBody;
     public double SpeedOfLight => _visitableBody.SpeedOfLight;
@@ -75,21 +78,29 @@ public class PhysicsRegion : MonoBehaviour
 
     public void Simulate(double dt)
     {
+        if (_wakefulCount <= 0) return;
+        _accumulatedCoordinateTimeDelta += dt;
+
         foreach (var worldInstance in WorldInstances)
         {
             worldInstance.PhysicsSync();
         }
 
-        foreach (var rrb in Rigidbodies)
+        while (_accumulatedCoordinateTimeDelta > UnityPhysicsTimeStep)
         {
-            rrb.PreStep(dt);
-        }
-        
-        _physicsScene.Simulate((float)dt);
+            foreach (var rrb in Rigidbodies)
+            {
+                rrb.PreStep(UnityPhysicsTimeStep);
+            }
 
-        foreach (var rrb in Rigidbodies)
-        {
-            rrb.PostStep();
+            _physicsScene.Simulate((float)UnityPhysicsTimeStep);
+
+            foreach (var rrb in Rigidbodies)
+            {
+                rrb.PostStep();
+            }
+
+            _accumulatedCoordinateTimeDelta -= UnityPhysicsTimeStep;
         }
     }
 
@@ -155,6 +166,11 @@ public class PhysicsRegion : MonoBehaviour
         CallOnMatchingComponents<PhysicsRegionAware>(vp.gameObject, pra => pra.EnterPhysicsRegion(this, InstanceKind.World));
         CallOnMatchingComponents<PhysicsRegionAware>(regionInstance, pra => pra.EnterPhysicsRegion(this, InstanceKind.Region));
 
+        if (vp.Wakeful)
+        {
+            _wakefulCount++;
+        }
+
         return regionPhysics;
     }
 
@@ -165,12 +181,17 @@ public class PhysicsRegion : MonoBehaviour
         if (_sceneTracking.Remove(vp, out var sceneInstance))
         {
             CallOnMatchingComponents<PhysicsRegionAware>(vp.gameObject, pra => pra.ExitPhysicsRegion());
-            CallOnMatchingComponents<PhysicsRegionAware>(vp.gameObject, pra => pra.ExitPhysicsRegion());
+            CallOnMatchingComponents<PhysicsRegionAware>(sceneInstance.gameObject, pra => pra.ExitPhysicsRegion());
 
             Destroy(sceneInstance.gameObject);
         }
 
         vp.OtherInstance = null;
+
+        if (vp.Wakeful)
+        {
+            _wakefulCount--;
+        }
     }
 
 
@@ -196,11 +217,6 @@ public class PhysicsRegion : MonoBehaviour
 
     private void CallOnMatchingComponents<T>(GameObject go, Action<T> action) where T : Component
     {
-        if (go.TryGetComponent<T>(out var co))
-        {
-            action(co);
-        }
-
         foreach (var comp in go.GetComponentsInChildren<T>())
         {
             action(comp);

@@ -10,6 +10,12 @@ public class VisitorPhysics : PhysicsRegionAware
     public PhysicsRegion.TransformSync TransformSync = PhysicsRegion.TransformSync.SyncWithRegion;
     internal VisitorPhysics OtherInstance;
 
+    /// <summary>
+    /// If true, this will force any <see cref="PhysicsRegion"/> it's contained in to run Unity FixedUpdates.
+    /// Does not affect regular Unity Updates.
+    /// </summary>
+    public bool Wakeful = false;
+
 
 
     protected virtual void Start()

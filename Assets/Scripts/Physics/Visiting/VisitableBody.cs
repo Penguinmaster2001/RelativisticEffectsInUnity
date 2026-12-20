@@ -36,11 +36,11 @@ public class VisitableBody : MonoBehaviour
 
 
 
-    private void FixedUpdate()
+    public void Simulate(double dt)
     {
         if (Physics != null)
         {
-            Physics.Simulate(Body.CurrentState.dtaudt * Time.fixedTimeAsDouble);
+            Physics.Simulate(Body.CurrentState.dtaudt * dt);
         }
     }
 

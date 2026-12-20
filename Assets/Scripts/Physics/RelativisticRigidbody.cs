@@ -12,7 +12,7 @@ public class RelativisticRigidbody : PhysicsRegionAware
     public double Gamma => 1.0 / math.sqrt(1.0 - math.lengthsq(RelativeVelocity));
 
     private Rigidbody _rb;
-    private Rigidbody Rb
+    public Rigidbody Rb
     {
         get
         {
@@ -30,6 +30,7 @@ public class RelativisticRigidbody : PhysicsRegionAware
 
 
 
+    [SerializeField]
     private double mass = 1.0;
     public double Mass
     {
@@ -100,7 +101,8 @@ public class RelativisticRigidbody : PhysicsRegionAware
                 _dU += (double3)(float3)f / Mass / C;
                 break;
             case ForceMode.VelocityChange:
-                _dU += (double3)(float3)f / C;
+                var dv = (double3)(float3)f;
+                _dU += dv / C;
                 break;
         }
     }
@@ -115,7 +117,7 @@ public class RelativisticRigidbody : PhysicsRegionAware
     public void PreStep(double dt)
     {
         var w = RelativeVelocity;
-        var u = Gamma * w + _force / Rb.mass * dt / C + _dU;
+        var u = Gamma * w + _force / Mass * dt / C + _dU;
         _force = double3.zero;
         _dU = double3.zero;
         RelativeVelocity = u / math.sqrt(1.0 + math.lengthsq(u));
