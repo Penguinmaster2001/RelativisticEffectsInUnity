@@ -15,8 +15,7 @@ public partial class RelativisticSystem : MonoBehaviour
     public double BurstTolerance = 1e-8;
     public double SofteningLength = 0.5;
 
-    [Header("Player & Perturbations")]
-    public PlayerThrustController PlayerThrust;
+    [Header("Perturbations")]
     public double PerturbationCutoffRadius = 250.0;
 
     private NativeArray<PhaseState> _states;
@@ -46,7 +45,10 @@ public partial class RelativisticSystem : MonoBehaviour
     private void StepAllBodiesBurst(double dt, int count)
     {
         EnsureBuffers(count);
-        _externalForces[0] = PlayerThrust.GetExternalForce4();
+        for (int i = 0; i < _bodies.Count; i++)
+        {
+            _externalForces[i] = _bodies[i].ExternalForce;
+        }
         NativeArray<PhaseState>.Copy(_bodyStates, _states, count);
 
         new KerrKickDriftKickJob

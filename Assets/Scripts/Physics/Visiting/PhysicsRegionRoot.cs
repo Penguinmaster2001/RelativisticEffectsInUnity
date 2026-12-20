@@ -19,15 +19,15 @@ public sealed class PhysicsRegionRoot : VisitorPhysics
 
 
 
+#if UNITY_EDITOR
 [CustomEditor(typeof(PhysicsRegionRoot))]
 public class PhysicsRegionRootEditor : Editor
 {
     public override void OnInspectorGUI()
     {
         serializedObject.Update();
-
-        DrawPropertiesExcluding(serializedObject, nameof(PhysicsRegionRoot.TransformSync), "_activationKind");
-
+        DrawPropertiesExcluding(serializedObject, nameof(PhysicsRegionRoot.TransformSync));
         serializedObject.ApplyModifiedProperties();
     }
 }
+#endif

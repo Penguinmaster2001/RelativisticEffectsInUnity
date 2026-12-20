@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Mathematics;
 using UnityEngine;
 
 
@@ -183,6 +184,7 @@ public partial class RelativisticSystem : MonoBehaviour
             else
             {
                 _bodies[i].PushState(_bodyStates[i]);
+                _bodies[i].ExternalForce = double4.zero;
             }
         }
 

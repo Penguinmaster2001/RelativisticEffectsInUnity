@@ -47,6 +47,8 @@ public class PlayerThrustController : PhysicsRegionAware
         var pitch = Input.GetAxisRaw("Pitch");
 
         ReferenceFrame.transform.Rotate(180.0f * Time.fixedDeltaTime * new Vector3(pitch, yaw, 0.0f), Space.Self);
+
+        Body.ExternalForce = GetExternalForce4();
     }
 
 

@@ -1,4 +1,5 @@
 
+using Unity.Mathematics;
 using UnityEngine;
 
 
@@ -13,6 +14,8 @@ public class RelativisticObject : MonoBehaviour
     public readonly StateHistory<PhaseState> Trajectory = new();
 
     public double Mass => CurrentState.mass;
+
+    public double4 ExternalForce { get; set; } = double4.zero;
 
 
 
@@ -36,8 +39,8 @@ public class RelativisticObject : MonoBehaviour
     {
         foreach (var subVP in GetComponentsInChildren<RelativisticObject>())
         {
-            if (subVP == this) return;
-            Debug.LogWarning($"Any RelativisticBody in children will be destroyed!");
+            if (subVP == this) continue;
+            Debug.LogWarning($"Any {nameof(RelativisticObject)} in children will be destroyed!");
             Destroy(subVP);
         }
     }
