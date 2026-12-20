@@ -47,17 +47,35 @@ public class PhysicsRegion : MonoBehaviour
 
 
 
-    public string Name;
-    public double UnityPhysicsTimeStep = 1.0 / 90.0;
+    /// <summary>
+    /// Name for this <see cref="PhysicsRegion"/>'s <see cref="PhysicsScene"/>. Must be unique. Leave blank for a random name.
+    /// </summary>
+    [SerializeField]
+    private string _name = string.Empty;
+
+    /// <summary>PhysX step in region seconds.</summary>
+    [SerializeField]
+    private double _unityPhysicsTimeStep = 1.0 / 90.0;
+
+    /// <summary>Most PhysX steps per call to <see cref="Simulate"/>. Excess region time is dropped.</summary>
+    [SerializeField]
+    private int _maxStepsPerFrame = 8;
+
+    /// <summary>Total region time dropped because of <see cref="_maxStepsPerFrame"/>, in region seconds.</summary>
+    public double DroppedRegionTime { get; private set; }
+
     private Scene _scene;
     private PhysicsScene _physicsScene;
-    private double _accumulatedCoordinateTimeDelta = 0.0;
+    private double _accumulatedRegionTime = 0.0;
     private int _wakefulCount = 0;
 
     private VisitableBody _visitableBody;
     public double SpeedOfLight => _visitableBody.SpeedOfLight;
     public VisitorPhysics RegionRoot;
     private VisitorPhysics _regionRootRegionInstance;
+
+    /// <summary>Region-scene instance of <see cref="RegionRoot"/>. Origin of region-local positions.</summary>
+    public VisitorPhysics RegionRootInstance => _regionRootRegionInstance;
     private readonly Dictionary<VisitorPhysics, VisitorPhysics> _sceneTracking = new();
 
 
@@ -76,31 +94,43 @@ public class PhysicsRegion : MonoBehaviour
 
 
 
-    public void Simulate(double dt)
+    /// <summary>
+    /// Advances the region by <paramref name="regionDt"/> region seconds (host proper time divided by
+    /// the region time scale). Runs at most <see cref="_maxStepsPerFrame"/> PhysX steps.
+    /// </summary>
+    public void Simulate(double regionDt)
     {
         if (_wakefulCount <= 0) return;
-        _accumulatedCoordinateTimeDelta += dt;
+        _accumulatedRegionTime += regionDt;
 
         foreach (var worldInstance in WorldInstances)
         {
             worldInstance.PhysicsSync();
         }
 
-        while (_accumulatedCoordinateTimeDelta > UnityPhysicsTimeStep)
+        var steps = 0;
+        while (_accumulatedRegionTime >= _unityPhysicsTimeStep && steps < _maxStepsPerFrame)
         {
             foreach (var rrb in Rigidbodies)
             {
-                rrb.PreStep(UnityPhysicsTimeStep);
+                rrb.PreStep(_unityPhysicsTimeStep);
             }
 
-            _physicsScene.Simulate((float)UnityPhysicsTimeStep);
+            _physicsScene.Simulate((float)_unityPhysicsTimeStep);
 
             foreach (var rrb in Rigidbodies)
             {
                 rrb.PostStep();
             }
 
-            _accumulatedCoordinateTimeDelta -= UnityPhysicsTimeStep;
+            _accumulatedRegionTime -= _unityPhysicsTimeStep;
+            steps++;
+        }
+
+        if (_accumulatedRegionTime >= _unityPhysicsTimeStep)
+        {
+            DroppedRegionTime += _accumulatedRegionTime;
+            _accumulatedRegionTime = 0.0;
         }
     }
 
@@ -126,14 +156,14 @@ public class PhysicsRegion : MonoBehaviour
 
     internal bool TryInitialize()
     {
-        if (string.IsNullOrWhiteSpace(Name))
+        if (string.IsNullOrWhiteSpace(_name))
         {
-            Name = $"PhysicsRegion {Random.Range(int.MinValue, int.MaxValue)}";
+            _name = $"PhysicsRegion {Random.Range(int.MinValue, int.MaxValue)}";
         }
 
         if (!TryCreateScene())
         {
-            Debug.LogWarning($"Unable to create physics region {Name}");
+            Debug.LogWarning($"Unable to create physics region {_name}");
             return false;
         }
 
@@ -144,7 +174,7 @@ public class PhysicsRegion : MonoBehaviour
 
 
 
-    public VisitorPhysics Add(VisitorPhysics vp)
+    internal VisitorPhysics Add(VisitorPhysics vp)
     {
         var regionInstance = Instantiate(vp.gameObject, new InstantiateParameters()
         {
@@ -176,15 +206,14 @@ public class PhysicsRegion : MonoBehaviour
 
 
 
-    public void Remove(VisitorPhysics vp)
+    internal void Remove(VisitorPhysics vp)
     {
-        if (_sceneTracking.Remove(vp, out var sceneInstance))
-        {
-            CallOnMatchingComponents<PhysicsRegionAware>(vp.gameObject, pra => pra.ExitPhysicsRegion());
-            CallOnMatchingComponents<PhysicsRegionAware>(sceneInstance.gameObject, pra => pra.ExitPhysicsRegion());
+        if (!_sceneTracking.Remove(vp, out var sceneInstance)) return;
 
-            Destroy(sceneInstance.gameObject);
-        }
+        CallOnMatchingComponents<PhysicsRegionAware>(vp.gameObject, pra => pra.ExitPhysicsRegion());
+        CallOnMatchingComponents<PhysicsRegionAware>(sceneInstance.gameObject, pra => pra.ExitPhysicsRegion());
+
+        Destroy(sceneInstance.gameObject);
 
         vp.OtherInstance = null;
 
@@ -199,11 +228,11 @@ public class PhysicsRegion : MonoBehaviour
     private bool TryCreateScene()
     {
         var parameters = new CreateSceneParameters(LocalPhysicsMode.Physics3D);
-        var scene = SceneManager.CreateScene(Name, parameters);
+        var scene = SceneManager.CreateScene(_name, parameters);
 
         if (!scene.IsValid())
         {
-            Debug.LogWarning($"Unable to create scene {Name}");
+            Debug.LogWarning($"Unable to create scene {_name}");
             return false;
         }
 

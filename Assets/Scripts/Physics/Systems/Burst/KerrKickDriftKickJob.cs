@@ -132,7 +132,7 @@ public struct KerrKickDriftKickJob : IJob
         var r = math.sqrt(0.5 * (w + math.sqrt(w * w + 4.0 * a * a * s.q.w * s.q.w)));
         var rPlus = CentralMass + math.sqrt(math.max(0.0, CentralMass * CentralMass - a * a));
 
-        if (CentralMass > 0.0 && !(r > rPlus))     // also catches NaN
+        if (CentralMass > 0.0 && !(r > rPlus))
         {
             s.removed = 1;
         }

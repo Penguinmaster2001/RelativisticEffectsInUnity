@@ -7,7 +7,7 @@ using UnityEngine;
 [RequireComponent(typeof(VisitorPhysics))]
 public class PlayerThrustController : PhysicsRegionAware
 {
-    public RelativisticBody Body;
+    public RelativisticObject Body;
     public Transform ReferenceFrame;
     private VisitorPhysics _visitorPhysics;
 

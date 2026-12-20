@@ -51,7 +51,7 @@ public class VisitorPhysics : PhysicsRegionAware
         || ((InstanceKind == PhysicsRegion.InstanceKind.Region) && (TransformSync == PhysicsRegion.TransformSync.SyncWithRegion)))
         {
             OtherInstance.transform.SetPositionAndRotation(transform.position, transform.rotation);
-            OtherInstance.Rigidbody.RelativeVelocity = Rigidbody.RelativeVelocity;
+            OtherInstance.Rigidbody.ProperVelocity = Rigidbody.ProperVelocity;   // double-precision state, no clamp
             OtherInstance.Rigidbody.AngularVelocity = Rigidbody.AngularVelocity;
         }
     }

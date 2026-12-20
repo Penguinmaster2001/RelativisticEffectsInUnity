@@ -5,6 +5,10 @@ using UnityEngine;
 
 public class CentralBody : MonoBehaviour
 {
-    public float Mass;
-    public float Spin;
+    public double Mass;
+    public double Spin;
+
+
+
+    public Kerr Metric => new(Mass, Spin);
 }

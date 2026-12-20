@@ -47,13 +47,13 @@ public partial class RelativisticSystem : MonoBehaviour
     {
         EnsureBuffers(count);
         _externalForces[0] = PlayerThrust.GetExternalForce4();
-        NativeArray<PhaseState>.Copy(BodyStates, _states, count);
+        NativeArray<PhaseState>.Copy(_bodyStates, _states, count);
 
         new KerrKickDriftKickJob
         {
             Count = count,
-            CentralMass = CentralBody != null ? CentralBody.Mass : 0.0,
-            CentralSpin = CentralBody != null ? CentralBody.Spin : 0.0,
+            CentralMass = _centralBody != null ? _centralBody.Mass : 0.0,
+            CentralSpin = _centralBody != null ? _centralBody.Spin : 0.0,
             Dt = dt,
             Integrator = BurstIntegrator,
             MaxIterations = BurstMaxIterations,
@@ -66,7 +66,7 @@ public partial class RelativisticSystem : MonoBehaviour
             States = _states
         }.Schedule().Complete();
 
-        NativeArray<PhaseState>.Copy(_states, BodyStates, count);
+        NativeArray<PhaseState>.Copy(_states, _bodyStates, count);
     }
 
 
@@ -85,7 +85,7 @@ public partial class RelativisticSystem : MonoBehaviour
             _trajectoryForces = new NativeArray<double4>(1, Allocator.Persistent);
         }
 
-        NativeArray<PhaseState>.Copy(new PhaseState[] { BodyStates[id] }, _trajectoryState, 1);
+        NativeArray<PhaseState>.Copy(new PhaseState[] { _bodyStates[id] }, _trajectoryState, 1);
 
         var states = new PhaseState[len];
         var outState = new PhaseState[1];
@@ -94,8 +94,8 @@ public partial class RelativisticSystem : MonoBehaviour
             new KerrKickDriftKickJob
             {
                 Count = 1,
-                CentralMass = CentralBody != null ? CentralBody.Mass : 0.0,
-                CentralSpin = CentralBody != null ? CentralBody.Spin : 0.0,
+                CentralMass = _centralBody != null ? _centralBody.Mass : 0.0,
+                CentralSpin = _centralBody != null ? _centralBody.Spin : 0.0,
                 Dt = dt,
                 Integrator = BurstIntegrator,
                 MaxIterations = BurstMaxIterations,

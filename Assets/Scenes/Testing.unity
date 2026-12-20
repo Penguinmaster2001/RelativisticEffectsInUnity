@@ -261,10 +261,12 @@ GameObject:
   m_Component:
   - component: {fileID: 341554594}
   - component: {fileID: 341554595}
+  - component: {fileID: 341554600}
   - component: {fileID: 341554596}
   - component: {fileID: 341554597}
   - component: {fileID: 341554599}
   - component: {fileID: 341554598}
+  - component: {fileID: 341554601}
   m_Layer: 0
   m_Name: RelativisticSystem
   m_TagString: Untagged
@@ -300,8 +302,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7d2bee2b00a9da5cba4f2a5f236e5f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BodySpawner
+  MaxTrajectoryCreationAttemptsPerBody: 8
   Num: 20
   BaseBody: {fileID: 6999633437458791996, guid: 0ca313f10f728bb498d564b9963f055b, type: 3}
+  InitialObjects:
+  - {fileID: 914584728}
+  - {fileID: 819089760}
+  - {fileID: 1548606229}
 --- !u!114 &341554596
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -321,16 +328,7 @@ MonoBehaviour:
   SofteningLength: 0.5
   PlayerThrust: {fileID: 585971690}
   PerturbationCutoffRadius: 250
-  CentralBody: {fileID: 943954453}
-  Bodies:
-  - {fileID: 914584728}
-  - {fileID: 819089760}
-  - {fileID: 1548606229}
-  VisitableBodies: []
-  VisitingBodies: []
-  BodyStates: []
   Spawner: {fileID: 341554595}
-  SimulationDriver: {fileID: 341554597}
   futureTrajectory: {fileID: 341554599}
 --- !u!114 &341554597
 MonoBehaviour:
@@ -352,7 +350,7 @@ MonoBehaviour:
   MaxTimeDilation: 50
   MaxSubstepsPerFrame: 1000
   FrameStepTimeBudget: 0.008333333333333333
-  TieToPlayerClock: 1
+  SyncTime: 1
 --- !u!120 &341554598
 LineRenderer:
   serializedVersion: 3
@@ -1479,6 +1477,33 @@ MonoBehaviour:
   NextUpdate: 0
   Trajectory: []
   Line: {fileID: 341554598}
+--- !u!114 &341554600
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 341554593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9f9a48defe6dcf24a4c9588ced9428c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CentralBody
+  Mass: 10
+  Spin: 11
+--- !u!114 &341554601
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 341554593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ecbf1a6f0871e3be88a35d04aeb6fe0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhysicsRegionManager
+  SimulationMode: 2
 --- !u!1001 &585971685
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1645,6 +1670,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RelativisticRigidbody
   mass: 0.001
+  PhysXMaxGamma: 50
+  VelocityChangeMode: 0
+  ContactEpsilon: 0.000001
 --- !u!1001 &819089759
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1667,7 +1695,7 @@ PrefabInstance:
       objectReference: {fileID: 819089764}
     - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: VisitRadius
-      value: 250
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: SpeedOfLight
@@ -1681,21 +1709,25 @@ PrefabInstance:
       propertyPath: m_Name
       value: PhysicalBody
       objectReference: {fileID: 0}
+    - target: {fileID: 4595133061868528512, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7058221964453453630, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: m_LocalScale.x
-      value: 100
+      value: 30.000002
       objectReference: {fileID: 0}
     - target: {fileID: 7058221964453453630, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: m_LocalScale.y
-      value: 100
+      value: 30.000002
       objectReference: {fileID: 0}
     - target: {fileID: 7058221964453453630, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: m_LocalScale.z
-      value: 100
+      value: 30.000002
       objectReference: {fileID: 0}
     - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 2600
+      value: 500
       objectReference: {fileID: 0}
     - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1798,6 +1830,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhysicsRegion
   Name: Test Physics Region
   UnityPhysicsTimeStep: 0.011111111111111112
+  MaxStepsPerFrame: 8
   RegionRoot: {fileID: 1158766886}
 --- !u!1 &914584725
 GameObject:
@@ -1827,7 +1860,7 @@ Transform:
   m_GameObject: {fileID: 914584725}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2500, y: 0, z: 0}
+  m_LocalPosition: {x: 250, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1938,7 +1971,6 @@ GameObject:
   - component: {fileID: 943954456}
   - component: {fileID: 943954455}
   - component: {fileID: 943954454}
-  - component: {fileID: 943954453}
   m_Layer: 0
   m_Name: Central
   m_TagString: Untagged
@@ -1946,20 +1978,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &943954453
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 943954451}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f9f9a48defe6dcf24a4c9588ced9428c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CentralBody
-  Mass: 100
-  Spin: 11
 --- !u!135 &943954454
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -2048,7 +2066,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 200, y: 200, z: 200}
+  m_LocalScale: {x: 20, y: 20, z: 20}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 341554594}
@@ -2222,7 +2240,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 082c1840cecc4392896f0230f21f96e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalGravity
-  Radius: 50
+  Radius: 15
   GravityAtRadius: 10
 --- !u!114 &1158766889
 MonoBehaviour:
@@ -2237,6 +2255,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RelativisticRigidbody
   mass: 1
+  PhysXMaxGamma: 50
+  VelocityChangeMode: 0
+  ContactEpsilon: 0.000001
 --- !u!1001 &1548606218
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2259,11 +2280,15 @@ PrefabInstance:
       objectReference: {fileID: 1548606222}
     - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: VisitRadius
-      value: 250
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: SpeedOfLight
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: FrameTransport
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3829855017679310939, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: VisitLeaveBuffer
@@ -2273,21 +2298,25 @@ PrefabInstance:
       propertyPath: m_Name
       value: PhysicalBody (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 4595133061868528512, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7058221964453453630, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: m_LocalScale.x
-      value: 100
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7058221964453453630, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: m_LocalScale.y
-      value: 100
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7058221964453453630, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: m_LocalScale.z
-      value: 100
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 1800
+      value: 180
       objectReference: {fileID: 0}
     - target: {fileID: 9103027559270639456, guid: 617698cf8466f09a88fcb8738f92ea18, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2374,6 +2403,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhysicsRegion
   Name: Test Physics Region 2
   UnityPhysicsTimeStep: 0.011111111111111112
+  MaxStepsPerFrame: 8
   RegionRoot: {fileID: 1548606223}
 --- !u!114 &1548606223
 MonoBehaviour:
@@ -2403,6 +2433,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RelativisticRigidbody
   mass: 1
+  PhysXMaxGamma: 50
+  VelocityChangeMode: 0
+  ContactEpsilon: 0.000001
 --- !u!114 &1548606225
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2415,7 +2448,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 082c1840cecc4392896f0230f21f96e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalGravity
-  Radius: 50
+  Radius: 10
   GravityAtRadius: 10
 --- !u!114 &1548606226
 MonoBehaviour:

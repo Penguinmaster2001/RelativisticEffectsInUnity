@@ -3,7 +3,7 @@ using UnityEngine;
 
 
 
-[RequireComponent(typeof(RelativisticBody))]
+[RequireComponent(typeof(RelativisticObject))]
 public class InitialOrbit : MonoBehaviour
 {
     public double SpeedScale = 1.0;
@@ -14,7 +14,7 @@ public class InitialOrbit : MonoBehaviour
 
     public PhaseState InitialState()
     {
-        var body = GetComponent<RelativisticBody>();
+        var body = GetComponent<RelativisticObject>();
         if (body.CurrentSystem.Metric is Kerr kerr)
         {
             var xyR = Mathf.Sqrt(body.transform.localPosition.x*body.transform.localPosition.x

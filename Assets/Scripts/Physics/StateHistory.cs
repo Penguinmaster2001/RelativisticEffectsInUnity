@@ -27,7 +27,11 @@ public class StateHistory<T>: IEnumerable<T>
 
 
 
-    // Get or set the ith prev state
+    /// <summary>
+    /// Get or set the ith prev state
+    /// </summary>
+    /// <param name="i"></param>
+    /// <returns></returns>
     public T this[int i]
     {
         get => _history[(_history.Length + _cur - i) % _history.Length];

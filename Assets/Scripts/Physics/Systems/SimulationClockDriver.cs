@@ -15,14 +15,14 @@ public class SimulationClockDriver : MonoBehaviour
     public double MaxTimeDilation = 50.0;
     public int MaxSubstepsPerFrame = 128;
     public double FrameStepTimeBudget = 0.5 / 60.0;
-    public bool TieToPlayerClock = true;
+    public bool SyncTime = true;
 
     public double GlobalCoordTime { get; private set; }
     private double _clockAccumulator;
 
 
 
-    public void AdvanceFrame(double realDeltaTime, int playerIndex, PhaseState[] bodies, Action<double> stepAllBodies)
+    public void AdvanceFrame(double realDeltaTime, int timeSyncIndex, PhaseState[] bodies, Action<double> stepAllBodies)
     {
         _clockAccumulator += realDeltaTime * BaseTimeScale * TimeWarp;
 
@@ -33,14 +33,14 @@ public class SimulationClockDriver : MonoBehaviour
         while (steps < MaxSubstepsPerFrame && Time.realtimeSinceStartupAsDouble - start < FrameStepTimeBudget)
         {
             var rate = 1.0;
-            if (TieToPlayerClock
+            if (SyncTime
                 && bodies != null
-                && playerIndex >= 0
-                && playerIndex < bodies.Length
-                && bodies[playerIndex].removed == 0
-                && bodies[playerIndex].dtaudt > 0.0)
+                && timeSyncIndex >= 0
+                && timeSyncIndex < bodies.Length
+                && bodies[timeSyncIndex].removed == 0
+                && bodies[timeSyncIndex].dtaudt > 0.0)
             {
-                rate = Math.Max(bodies[playerIndex].dtaudt, 1.0 / MaxTimeDilation);
+                rate = Math.Max(bodies[timeSyncIndex].dtaudt, 1.0 / MaxTimeDilation);
             }
 
             var cost = fixedCoordDt * rate;
@@ -52,7 +52,7 @@ public class SimulationClockDriver : MonoBehaviour
             steps++;
         }
 
-        if (steps == MaxSubstepsPerFrame || Time.realtimeSinceStartupAsDouble - start >= FrameStepTimeBudget)
+        if (steps >= MaxSubstepsPerFrame || Time.realtimeSinceStartupAsDouble - start >= FrameStepTimeBudget)
         {
             Debug.LogWarning($"Sim can't keep up! ({_clockAccumulator} seconds behind this frame!)");
 

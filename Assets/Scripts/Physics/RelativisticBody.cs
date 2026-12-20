@@ -3,13 +3,24 @@ using UnityEngine;
 
 
 
-public class RelativisticBody : MonoBehaviour
+/// <summary>
+/// Attach to a <see cref="GameObject"/> to have it's physics managed by a <see cref="RelativisticSystem"/>.
+/// </summary>
+public class RelativisticObject : MonoBehaviour
 {
-    public RelativisticSystem CurrentSystem;
-    public PhaseState CurrentState;
-    public StateHistory<PhaseState> Trajectory = new();
+    public RelativisticSystem CurrentSystem { get; internal set; }
+    public PhaseState CurrentState { get; internal set; }
+    public readonly StateHistory<PhaseState> Trajectory = new();
 
     public double Mass => CurrentState.mass;
+
+
+
+    [ContextMenu(nameof(SetAsTimeSync))]
+    public void SetAsTimeSync()
+    {
+        CurrentSystem.SetTimeSyncObject(this);
+    }
 
 
 
@@ -23,7 +34,7 @@ public class RelativisticBody : MonoBehaviour
 
     private void Awake()
     {
-        foreach (var subVP in GetComponentsInChildren<RelativisticBody>())
+        foreach (var subVP in GetComponentsInChildren<RelativisticObject>())
         {
             if (subVP == this) return;
             Debug.LogWarning($"Any RelativisticBody in children will be destroyed!");

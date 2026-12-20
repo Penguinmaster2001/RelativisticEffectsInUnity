@@ -5,12 +5,19 @@ using UnityEngine;
 
 
 
+/// <summary>
+/// Adds <see cref="RelativisticBodies"/> to a <see cref="RelativisticSystem"/> at scene load.
+/// </summary>
 public class BodySpawner : MonoBehaviour
 {
+    public int MaxTrajectoryCreationAttemptsPerBody = 8;
     public int Num = 10;
     public GameObject BaseBody;
+    public List<RelativisticObject> InitialObjects;
 
-    public List<RelativisticBody> SpawnBodies(in IMetric metric, RelativisticSystem system)
+
+
+    internal List<RelativisticObject> SpawnBodies(in IMetric metric, RelativisticSystem system)
         => metric switch
         {
             Flat flat => SpawnFlatBodies(in flat, system),
@@ -20,22 +27,35 @@ public class BodySpawner : MonoBehaviour
 
 
 
-    private List<RelativisticBody> SpawnFlatBodies(in Flat metric, RelativisticSystem system)
+    private List<RelativisticObject> SpawnFlatBodies(in Flat metric, RelativisticSystem system)
     {
-        return new List<RelativisticBody>(Num);
+        return new List<RelativisticObject>(Num);
     }
 
 
 
-    public List<RelativisticBody> SpawnKerrBodies(in Kerr metric, RelativisticSystem system)
+    private List<RelativisticObject> SpawnKerrBodies(in Kerr metric, RelativisticSystem system)
     {
-        var bodies = new List<RelativisticBody>(Num);
+        var relativisticObjects = new List<RelativisticObject>(Num + InitialObjects.Count);
+        var maxAttempts = Num * MaxTrajectoryCreationAttemptsPerBody;
         var attempts = 0;
-        var maxAttempts = Num * 8;
+        var i = -1;
 
-        while (bodies.Count < Num && attempts < maxAttempts)
+        while (relativisticObjects.Count < Num && attempts < maxAttempts)
         {
             attempts++;
+            i++;
+
+            RelativisticObject ro = null;
+            if (i < InitialObjects.Count)
+            {
+                ro = InitialObjects[i];
+                if (ro.TryGetComponent<InitialOrbit>(out _))
+                {
+                    relativisticObjects.Add(ro);
+                    continue;
+                }
+            }
 
             var orbitParams = new KerrInitialStateGenerator.OrbitInitParams
             {
@@ -48,34 +68,36 @@ public class BodySpawner : MonoBehaviour
                 StartTimeT = 0.0
             };
 
-            if (!KerrInitialStateGenerator.TryCreateBoundInclinedState(in metric, in orbitParams, out _, out var reason))
+            if (!KerrInitialStateGenerator.TryCreateBoundInclinedState(in metric, in orbitParams, out _, out _))
             {
-                // Debug.LogWarning($"{reason}\n{orbitParams}");
                 continue;
             }
 
-            var go = Instantiate(BaseBody);
-            if (!go.TryGetComponent<RelativisticBody>(out var body))
+            if (ro == null)
             {
-                body = go.AddComponent<RelativisticBody>();
+                var go = Instantiate(BaseBody);
+                if (!go.TryGetComponent(out ro))
+                {
+                    ro = go.AddComponent<RelativisticObject>();
+                }
             }
 
-            if (!go.TryGetComponent<InitialOrbit>(out var orbit))
+            if (!ro.TryGetComponent<InitialOrbit>(out var orbit))
             {
-                orbit = go.AddComponent<InitialOrbit>();
+                orbit = ro.gameObject.AddComponent<InitialOrbit>();
             }
 
             orbit.SpeedScale = orbitParams.SpeedScale;
             orbit.RadialSpeedOffset = orbitParams.RadialSpeedOffset;
             orbit.Mass = orbitParams.BodyMass;
 
-            body.transform.localPosition = system.transform.worldToLocalMatrix
+            ro.transform.localPosition = system.transform.worldToLocalMatrix
                 * ((float)orbitParams.RadiusR0
                     * new Vector3(Mathf.Cos((float)orbitParams.AzimuthRad), 0.0f, Mathf.Sin((float)orbitParams.AzimuthRad)));
 
-            bodies.Add(body);
+            relativisticObjects.Add(ro);
         }
 
-        return bodies;
+        return relativisticObjects;
     }
 }

@@ -6,49 +6,95 @@ using UnityEngine;
 
 
 
-
+/// <summary>
+/// Recommended to add a <see cref="PhysicsRegionManager"/> somewhere in the scene.
+/// </summary>
+[DefaultExecutionOrder(-100)]
+[RequireComponent(typeof(CentralBody), typeof(SimulationClockDriver))]
 public partial class RelativisticSystem : MonoBehaviour
 {
-    public IHamiltonianIntegrator Integrator;
-    public CentralBody CentralBody;
-    public List<RelativisticBody> Bodies;
-    public List<VisitableBody> VisitableBodies;
-    public List<VisitingBody> VisitingBodies;
-    public PhaseState[] BodyStates;
-    public IMetric Metric = new Flat();
+    private IHamiltonianIntegrator Integrator;
+    private readonly List<RelativisticObject> _bodies = new();
+    private readonly List<VisitableBody> _visitableBodies = new();
+    private readonly List<VisitingBody> _visitingBodies = new();
+    private PhaseState[] _bodyStates;
+    public Kerr Metric => _centralBody.Metric;
+
     public BodySpawner Spawner;
-    public SimulationClockDriver SimulationDriver;
+    private CentralBody _centralBody;
+    private SimulationClockDriver _clockDriver;
     public FutureTrajectory futureTrajectory;
 
     private int _timeSyncId = -1;
-    private int _visitingTimeSyncId = -1;
+
+    private PhaseState[] _prevStates;
+    private readonly Dictionary<RelativisticObject, int> _bodyIndex = new();
 
 
 
-    public void SetTimeSyncObject(RelativisticBody relativisticBody)
-        => SetTimeSyncObject(Bodies.IndexOf(relativisticBody));
-
-    public void SetTimeSyncObject(int id)
+    private void Start()
     {
-        _timeSyncId = id;
-        _visitingTimeSyncId = -1;
-    }
+        _centralBody = GetComponent<CentralBody>();
+        _clockDriver = GetComponent<SimulationClockDriver>();
 
+        Integrator ??= new ImplicitMidpointIntegrator();
 
-
-    public void AddBody(GameObject body)
-    {
-        if (body.TryGetComponent<RelativisticBody>(out var relativisticBody))
+        if (Spawner != null)
         {
-            AddBody(relativisticBody);
+            _bodies.AddRange(Spawner.SpawnBodies(Metric, this));
+        }
+
+        var startBodies = _bodies.ToList();
+        _bodies.Clear();
+        _visitableBodies.Clear();
+        _visitingBodies.Clear();
+
+        foreach (var body in startBodies)
+        {
+            AddBody(body);
         }
     }
 
 
 
-    public void AddBody(RelativisticBody body)
+    [ContextMenu(nameof(PrintCurrentTimeSync))]
+    public void PrintCurrentTimeSync()
     {
-        Bodies.Add(body);
+        var current = GetTimeSyncObject();
+        print($"{_timeSyncId}, {(current != null ? current.name : "None set")}");
+    }
+
+
+
+    public RelativisticObject GetTimeSyncObject()
+    {
+        if (_timeSyncId >= 0 && _timeSyncId < _bodies.Count)
+        {
+            return _bodies[_timeSyncId];
+        }
+
+        return null;
+    }
+
+
+
+    public void SetTimeSyncObject(RelativisticObject relativisticBody)
+        => SetTimeSyncObject(_bodies.IndexOf(relativisticBody));
+
+    public void SetTimeSyncObject(int id)
+    {
+        _timeSyncId = id;
+    }
+
+
+
+    public bool IsCurrentTimeSync(RelativisticObject relativisticBody)
+        => _timeSyncId >= 0 && _timeSyncId < _bodies.Count && relativisticBody == _bodies[_timeSyncId];
+
+
+
+    public void AddBody(RelativisticObject body)
+    {
         body.SetCurrentSystem(this);
         DiscoverBodyKinds(body);
 
@@ -62,24 +108,21 @@ public partial class RelativisticSystem : MonoBehaviour
 
     private void UpdateVisits()
     {
-        foreach (var visitor in VisitingBodies)
+        foreach (var visitor in _visitingBodies)
         {
-            foreach (var visitable in VisitableBodies)
+            foreach (var visitable in _visitableBodies)
             {
-                // TODO: Add config for behavior: keep current or switch to closest
                 if (!visitor.CurrentlyVisiting && visitable.WithinEnterRadius(visitor))
                 {
                     Action<VisitingBody, VisitableBody> leaveCallback = null;
-                    if (_timeSyncId > 0 && visitor.FreeBody == Bodies[_timeSyncId])
+                    if (IsCurrentTimeSync(visitor.FreeBody))
                     {
+                        // Clock follows the host while visiting, and returns to the visitor on leave if not changed
+                        var visitorId = _timeSyncId;
                         SetTimeSyncObject(visitable.Body);
-                        _visitingTimeSyncId = _timeSyncId;
                         leaveCallback = (_, _) =>
                         {
-                            if (_visitingTimeSyncId > 0)
-                            {
-                                SetTimeSyncObject(_visitingTimeSyncId);
-                            }
+                            if (IsCurrentTimeSync(visitable.Body)) SetTimeSyncObject(visitorId);
                         };
                     }
                     visitor.Visit(visitable, leaveCallback);
@@ -90,50 +133,18 @@ public partial class RelativisticSystem : MonoBehaviour
 
 
 
-    private void Start()
+    private void DiscoverBodyKinds(RelativisticObject body)
     {
-        Physics.simulationMode = SimulationMode.Script;
+        _bodies.Add(body);
 
-        Integrator ??= new ImplicitMidpointIntegrator();
-        UpdateMetric();
-
-        if (Metric is not Kerr kerr)
-        {
-            Debug.LogError("No central body.");
-            enabled = false;
-            return;
-        }
-
-        if (Spawner != null)
-        {
-            Bodies.AddRange(Spawner.SpawnBodies(Metric, this));
-        }
-
-        var startBodies = Bodies.ToList();
-        Bodies.Clear();
-        VisitableBodies.Clear();
-        VisitingBodies.Clear();
-
-        foreach (var body in startBodies)
-        {
-            AddBody(body);
-        }
-
-        BodyStates = Bodies.Select(b => b.Trajectory.Current).ToArray();
-    }
-
-
-
-    private void DiscoverBodyKinds(RelativisticBody body)
-    {
         if (body.TryGetComponent<VisitableBody>(out var visitableBody))
         {
-            VisitableBodies.Add(visitableBody);
+            _visitableBodies.Add(visitableBody);
         }
 
         if (body.TryGetComponent<VisitingBody>(out var visitingBody))
         {
-            VisitingBodies.Add(visitingBody);
+            _visitingBodies.Add(visitingBody);
         }
     }
 
@@ -141,43 +152,46 @@ public partial class RelativisticSystem : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (Integrator == null || Bodies == null || BodyStates == null || SimulationDriver == null) return;
+        if (Integrator == null || _bodies.Count <= 0) return;
 
-        int count = Mathf.Min(Bodies.Count, BodyStates.Length);
-        if (count == 0) return;
-
-        for (int i = 0; i < count; i++)
+        if (_bodyStates == null || _bodyStates.Length != _bodies.Count)
         {
-            BodyStates[i] = Bodies[i].CurrentState;
+            _bodyStates = _bodies.Select(b => b.Trajectory.Current).ToArray();
+        }
+        else
+        {
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                _bodyStates[i] = _bodies[i].CurrentState;
+            }
         }
 
-        SimulationDriver.AdvanceFrame(Time.fixedDeltaTime, _timeSyncId, BodyStates, dt =>
+        _bodyIndex.Clear();
+        for (int i = 0; i < _bodies.Count; i++)
         {
-            StepAllBodiesBurst(dt, count);
-            foreach (var visitableBody in VisitableBodies)
-            {
-                visitableBody.Simulate(dt);
-            }
-        });
+            _bodyIndex[_bodies[i]] = i;
+        }
 
-        for (int i = 0; i < count; i++)
+        _clockDriver.AdvanceFrame(Time.fixedDeltaTime, _timeSyncId, _bodyStates, dt => StepSubstep(dt, _bodies.Count));
+
+        for (int i = 0; i < _bodies.Count; i++)
         {
-            if (BodyStates[i].removed != 0)
+            if (_bodyStates[i].removed != 0)
             {
-                Bodies[i].gameObject.SetActive(false);
+                _bodies[i].gameObject.SetActive(false);
             }
             else
             {
-                Bodies[i].PushState(BodyStates[i]);
+                _bodies[i].PushState(_bodyStates[i]);
             }
         }
 
-        if (futureTrajectory != null)
+        if (futureTrajectory != null && _timeSyncId >= 0)
         {
             futureTrajectory.NextUpdate--;
             if (futureTrajectory.NextUpdate <= 0)
             {
-                futureTrajectory.Trajectory = StepBodyTrajectoryBurst(futureTrajectory.Dt, 0, futureTrajectory.Steps);
+                futureTrajectory.Trajectory = StepBodyTrajectoryBurst(futureTrajectory.Dt, _timeSyncId, futureTrajectory.Steps);
                 futureTrajectory.UpdateLine();
                 futureTrajectory.NextUpdate = futureTrajectory.UpdateInterval;
             }
@@ -189,16 +203,32 @@ public partial class RelativisticSystem : MonoBehaviour
 
 
 
-    [ContextMenu("UpdateMetric")]
-    public void UpdateMetric()
+    /// <summary>
+    /// One system substep: integrate all bodies, advance each region by its host's proper time,
+    /// then overwrite each visitor's state with the state mapped out of its region.
+    /// </summary>
+    private void StepSubstep(double dt, int count)
     {
-        if (CentralBody == null)
+        if (_prevStates == null || _prevStates.Length < count)
         {
-            Metric = new Flat();
+            _prevStates = new PhaseState[count];
         }
-        else
+        Array.Copy(_bodyStates, _prevStates, count);
+
+        StepAllBodiesBurst(dt, count);
+
+        foreach (var visitable in _visitableBodies)
         {
-            Metric = new Kerr(CentralBody.Mass, CentralBody.Spin);
+            if (!_bodyIndex.TryGetValue(visitable.Body, out var h)) continue;
+            visitable.AdvanceRegion(dt, _prevStates[h], _bodyStates[h], Metric);
+        }
+
+        foreach (var visitor in _visitingBodies)
+        {
+            if (!visitor.CurrentlyVisiting) continue;
+            if (!_bodyIndex.TryGetValue(visitor.FreeBody, out var v)) continue;
+            if (!_bodyIndex.TryGetValue(visitor.Visiting.Body, out var h)) continue;
+            _bodyStates[v] = visitor.StepState(_bodyStates[h], dt);
         }
     }
 }
