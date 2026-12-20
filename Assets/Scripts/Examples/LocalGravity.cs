@@ -2,26 +2,27 @@
 using System.Linq;
 using UnityEngine;
 
-
-
-public class LocalGravity : PhysicsRegionAware
+namespace RelativisticEffectsInUnity
 {
-    public float Radius = 10.0f;
-    public float GravityAtRadius = 10.0f;
-    public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.OnlyRegion;
-
-
-
-    protected override void RegionInstanceFixedUpdate()
+    public class LocalGravity : PhysicsRegionAware
     {
-        foreach (var rb in CurrentPhysicsRegion.RegionInstances.Select(ri => ri.Rigidbody).Where(rb => rb != null))
+        public float Radius = 10.0f;
+        public float GravityAtRadius = 10.0f;
+        public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.OnlyRegion;
+
+
+
+        protected override void RegionInstanceFixedUpdate()
         {
-            var dir = transform.position - rb.transform.position;
-            var dist = dir.magnitude;
+            foreach (var rb in CurrentPhysicsRegion.RegionInstances.Select(ri => ri.Rigidbody).Where(rb => rb != null))
+            {
+                var dir = transform.position - rb.transform.position;
+                var dist = dir.magnitude;
 
-            if (dist < 1e-3) continue;
+                if (dist < 1e-3) continue;
 
-            rb.AddForce(dir * (GravityAtRadius * Radius * Radius / (dist * dist * dist)), ForceMode.Acceleration);
+                rb.AddForce(dir * (GravityAtRadius * Radius * Radius / (dist * dist * dist)), ForceMode.Acceleration);
+            }
         }
     }
 }

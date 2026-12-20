@@ -1,15 +1,19 @@
 
-// https://github.com/Penguinmaster2001/HamiltonianSolver/blob/main/hamiltonian_solver/src/integrator/euler.rs
-public class Euler : IHamiltonianIntegrator
+
+namespace RelativisticEffectsInUnity
 {
-    public PhaseState Integrate(in PhaseState state, IHamiltonianSystem system, double step)
+    // https://github.com/Penguinmaster2001/HamiltonianSolver/blob/main/hamiltonian_solver/src/integrator/euler.rs
+    public class Euler : IHamiltonianIntegrator
     {
-        var deriv = system.Rhs(state);
-        
-        return new()
+        public PhaseState Integrate(in PhaseState state, IHamiltonianSystem system, double step)
         {
-            q = state.q + deriv.dq * step,
-            p = state.p + deriv.dp * step,
-        };
+            var deriv = system.Rhs(state);
+        
+            return new()
+            {
+                q = state.q + deriv.dq * step,
+                p = state.p + deriv.dp * step,
+            };
+        }
     }
 }

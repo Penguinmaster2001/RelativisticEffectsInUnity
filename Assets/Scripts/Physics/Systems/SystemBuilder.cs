@@ -1,11 +1,12 @@
 
 using UnityEngine;
 
-
-
-public class SystemBuilder : MonoBehaviour
+namespace RelativisticEffectsInUnity
 {
-    // public CentralBody CentralBody;
+    public class SystemBuilder : MonoBehaviour
+    {
+        // public CentralBody CentralBody;
 
-    // public ControllableBody 
+        // public ControllableBody 
+    }
 }

@@ -326,7 +326,6 @@ MonoBehaviour:
   BurstMaxIterations: 16
   BurstTolerance: 0.00000001
   SofteningLength: 0.5
-  PlayerThrust: {fileID: 585971690}
   PerturbationCutoffRadius: 250
   Spawner: {fileID: 341554595}
   futureTrajectory: {fileID: 341554599}
@@ -1828,9 +1827,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 115952d4bef2c4b73a1cc2730914faf8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhysicsRegion
-  Name: Test Physics Region
-  UnityPhysicsTimeStep: 0.011111111111111112
-  MaxStepsPerFrame: 8
+  _name: 
+  _unityPhysicsTimeStep: 0.011111111111111112
+  _maxStepsPerFrame: 8
   RegionRoot: {fileID: 1158766886}
 --- !u!1 &914584725
 GameObject:
@@ -1894,23 +1893,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be03e3c51d883beae9956dbccf5b29ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RelativisticBody
-  CurrentSystem: {fileID: 0}
-  CurrentState:
-    q:
-      x: 0
-      y: 0
-      z: 0
-      w: 0
-    p:
-      x: 0
-      y: 0
-      z: 0
-      w: 0
-    t: 0
-    tau: 0
-    mass: 0
-    dtaudt: 0
-    removed: 0
 --- !u!114 &914584729
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2401,9 +2383,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 115952d4bef2c4b73a1cc2730914faf8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhysicsRegion
-  Name: Test Physics Region 2
-  UnityPhysicsTimeStep: 0.011111111111111112
-  MaxStepsPerFrame: 8
+  _name: 
+  _unityPhysicsTimeStep: 0.011111111111111112
+  _maxStepsPerFrame: 8
   RegionRoot: {fileID: 1548606223}
 --- !u!114 &1548606223
 MonoBehaviour:

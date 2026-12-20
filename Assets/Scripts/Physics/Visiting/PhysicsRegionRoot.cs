@@ -1,33 +1,34 @@
 
 using UnityEditor;
 
-
-
-public sealed class PhysicsRegionRoot : VisitorPhysics
+namespace RelativisticEffectsInUnity
 {
-    public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.OnlyRegion;
+    public sealed class PhysicsRegionRoot : VisitorPhysics
+    {
+        public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.OnlyRegion;
 
 
     
-    protected override void Start()
-    {
-        base.Start();
+        protected override void Start()
+        {
+            base.Start();
 
-        TransformSync = PhysicsRegion.TransformSync.SyncWithWorld;
+            TransformSync = PhysicsRegion.TransformSync.SyncWithWorld;
+        }
     }
-}
 
 
 
-#if UNITY_EDITOR
-[CustomEditor(typeof(PhysicsRegionRoot))]
-public class PhysicsRegionRootEditor : Editor
-{
-    public override void OnInspectorGUI()
+    #if UNITY_EDITOR
+    [CustomEditor(typeof(PhysicsRegionRoot))]
+    public class PhysicsRegionRootEditor : Editor
     {
-        serializedObject.Update();
-        DrawPropertiesExcluding(serializedObject, nameof(PhysicsRegionRoot.TransformSync));
-        serializedObject.ApplyModifiedProperties();
+        public override void OnInspectorGUI()
+        {
+            serializedObject.Update();
+            DrawPropertiesExcluding(serializedObject, nameof(PhysicsRegionRoot.TransformSync));
+            serializedObject.ApplyModifiedProperties();
+        }
     }
+    #endif
 }
-#endif

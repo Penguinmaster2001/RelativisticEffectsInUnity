@@ -1,14 +1,15 @@
 
 using UnityEngine;
 
-
-
-public class CentralBody : MonoBehaviour
+namespace RelativisticEffectsInUnity
 {
-    public double Mass;
-    public double Spin;
+    public class CentralBody : MonoBehaviour
+    {
+        public double Mass;
+        public double Spin;
 
 
 
-    public Kerr Metric => new(Mass, Spin);
+        public Kerr Metric => new(Mass, Spin);
+    }
 }

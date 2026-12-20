@@ -1,6 +1,10 @@
 
-public interface IHamiltonianSystem
+
+namespace RelativisticEffectsInUnity
 {
-    PhaseDerivatives Rhs(in PhaseState state);
-    float Hamiltonian(in PhaseState state);
+    public interface IHamiltonianSystem
+    {
+        PhaseDerivatives Rhs(in PhaseState state);
+        float Hamiltonian(in PhaseState state);
+    }
 }
