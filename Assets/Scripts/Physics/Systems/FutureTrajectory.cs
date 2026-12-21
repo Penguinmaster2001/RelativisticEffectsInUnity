@@ -2,8 +2,11 @@
 using System.Linq;
 using UnityEngine;
 
+
+
 namespace RelativisticEffectsInUnity
 {
+    [RequireComponent(typeof(LineRenderer))]
     public class FutureTrajectory : MonoBehaviour
     {
         public int Steps = 1000;
@@ -11,18 +14,23 @@ namespace RelativisticEffectsInUnity
         public int UpdateInterval = 10;
         public int NextUpdate = 0;
 
-
-
         public PhaseState[] Trajectory;
-        public LineRenderer Line;
+        private LineRenderer _lineRenderer;
+
+
+
+        public void Start()
+        {
+            _lineRenderer = GetComponent<LineRenderer>();
+        }
 
 
 
         public void UpdateLine()
         {
-            var positions = Trajectory.Select(t => new Vector3((float)t.q[1], (float)t.q[2], (float)t.q[3])).ToArray();
-            Line.positionCount = positions.Length;
-            Line.SetPositions(positions);
+            var positions = Trajectory.Select(t => t.Position3).ToArray();
+            _lineRenderer.positionCount = positions.Length;
+            _lineRenderer.SetPositions(positions);
         }
     }
 }

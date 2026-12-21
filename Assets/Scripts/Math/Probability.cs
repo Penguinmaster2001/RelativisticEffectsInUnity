@@ -1,6 +1,8 @@
 
 using UnityEngine;
 
+
+
 namespace RelativisticEffectsInUnity
 {
     public static class Probability

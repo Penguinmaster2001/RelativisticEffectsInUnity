@@ -4,12 +4,19 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 
+
+
 namespace RelativisticEffectsInUnity
 {
-    public enum IntegratorKind : byte { ImplicitMidpoint = 0, GaussLegendre4 = 1, Euler = 2 }
-
-
-
+    /// <summary>
+    /// Runs a split step.
+    /// 
+    /// 1. Kick half step (Update momentum with perturbations and external forces)
+    /// 2. drift full step (Update position)
+    /// 3. Kick half step
+    /// 
+    /// The perturbations are a Newtonian gravitation between objects added to momenta.
+    /// </summary>
     [BurstCompile]
     public struct KerrKickDriftKickJob : IJob
     {
@@ -18,9 +25,12 @@ namespace RelativisticEffectsInUnity
         public double CutoffSq, SofteningSq, MassCutoff;
         public IntegratorKind Integrator;
         public int MaxIterations;
-        public double4 PlayerForce;
 
         public NativeArray<PhaseState> States;
+
+        /// <summary>
+        /// Four force per body.
+        /// </summary>
         public NativeArray<double4> ExternalForces;
 
 

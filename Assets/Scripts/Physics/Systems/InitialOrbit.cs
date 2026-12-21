@@ -1,5 +1,8 @@
 
+using Unity.Mathematics;
 using UnityEngine;
+
+
 
 namespace RelativisticEffectsInUnity
 {
@@ -8,6 +11,8 @@ namespace RelativisticEffectsInUnity
     {
         public double SpeedScale = 1.0;
         public double RadialSpeedOffset = 0.0;
+        public double DesiredInclinationRad = 0.0;
+        public bool MovingSouth = false;
         public double Mass = 0.1;
 
 
@@ -15,28 +20,35 @@ namespace RelativisticEffectsInUnity
         public PhaseState InitialState()
         {
             var body = GetComponent<RelativisticObject>();
-            if (body.CurrentSystem.Metric is Kerr kerr)
-            {
-                var xyR = Mathf.Sqrt(body.transform.localPosition.x*body.transform.localPosition.x
-                    + body.transform.localPosition.y*body.transform.localPosition.y);
-                if (KerrInitialStateGenerator.TryCreateBoundInclinedState(
-                    kerr,
-                    new()
-                    {
-                        BodyMass = Mass,
-                        RadiusR0 = body.transform.localPosition.magnitude,
-                        AzimuthRad = Mathf.Atan2(body.transform.localPosition.z, xyR),
-                        RadialSpeedOffset = RadialSpeedOffset,
-                        SpeedScale = SpeedScale,
-                    },
-                    out var state,
-                    out var reason))
-                {
-                    return state;
-                }
+            var kerr = body.CurrentSystem.Metric;
+            var p = body.transform.position.ToDouble3();
+            var a = kerr.Spin;
 
-                Debug.LogError(reason);
+            var w = math.lengthsq(p) - a * a;
+            var r = math.sqrt(0.5 * (w + math.sqrt(w * w + 4.0 * a * a * p.z * p.z)));
+
+            var azimuth = math.atan2(p.y, p.x);
+            var lat = math.asin(math.clamp(p.z / r, -1.0, 1.0));
+            var inc = math.max(DesiredInclinationRad, math.abs(lat));
+            var orbitParams = new KerrInitialStateGenerator.OrbitInitParams()
+            {
+                BodyMass = Mass,
+                RadiusR0 = r,
+                AzimuthRad = azimuth,
+                LatitudeRad = lat,
+                InclinationRad = inc,
+                MovingSouth = MovingSouth,
+                SpeedScale = SpeedScale,
+                RadialSpeedOffset = RadialSpeedOffset,
+                StartTimeT = 0.0,
+            };
+
+            if (KerrInitialStateGenerator.TryCreateBoundInclinedState(kerr, orbitParams, out var state, out var reason))
+            {
+                return state;
             }
+
+            Debug.LogError(reason);
 
             return body.CurrentState;
         }

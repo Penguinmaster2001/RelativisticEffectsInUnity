@@ -5,26 +5,47 @@ using System.Linq;
 using Unity.Mathematics;
 using UnityEngine;
 
+
+
 namespace RelativisticEffectsInUnity
 {
     /// <summary>
+    /// <para>
+    /// Updates <see cref="RelativisticObject"/>s according to the Kerr Hamiltonian, managing perturbations and
+    /// external forces, visiting, future trajectory, and time keeping.
+    /// 
+    /// Update order:
+    ///     1. Physics step
+    ///     2. <see cref="RelativisticObject"/> state updates
+    ///     3. Visiting updates
+    /// </para>
+    /// 
+    /// <para>
     /// Recommended to add a <see cref="PhysicsRegionManager"/> somewhere in the scene.
+    /// </para>
     /// </summary>
     [DefaultExecutionOrder(-100)]
     [RequireComponent(typeof(CentralBody), typeof(SimulationClockDriver))]
     public partial class RelativisticSystem : MonoBehaviour
     {
-        private IHamiltonianIntegrator Integrator;
         private readonly List<RelativisticObject> _bodies = new();
         private readonly List<VisitableBody> _visitableBodies = new();
         private readonly List<VisitingBody> _visitingBodies = new();
         private PhaseState[] _bodyStates;
         public Kerr Metric => _centralBody.Metric;
 
+        /// <summary>
+        /// Loads the system with <see cref="RelativisticObjects"/> at scene load.
+        /// </summary>
         public BodySpawner Spawner;
+
+        /// <summary>
+        /// Displays an estimated future trajectory of the current time sync object.
+        /// </summary>
+        public FutureTrajectory TrajectoryPreview;
+
         private CentralBody _centralBody;
         private SimulationClockDriver _clockDriver;
-        public FutureTrajectory futureTrajectory;
 
         private int _timeSyncId = -1;
 
@@ -37,23 +58,6 @@ namespace RelativisticEffectsInUnity
         {
             _centralBody = GetComponent<CentralBody>();
             _clockDriver = GetComponent<SimulationClockDriver>();
-
-            Integrator ??= new ImplicitMidpointIntegrator();
-
-            if (Spawner != null)
-            {
-                _bodies.AddRange(Spawner.SpawnBodies(Metric, this));
-            }
-
-            var startBodies = _bodies.ToList();
-            _bodies.Clear();
-            _visitableBodies.Clear();
-            _visitingBodies.Clear();
-
-            foreach (var body in startBodies)
-            {
-                AddBody(body);
-            }
         }
 
 
@@ -78,7 +82,12 @@ namespace RelativisticEffectsInUnity
         }
 
 
-
+        /// <summary>
+        /// The timestep updates with this <see cref="RelativisticObject"/>'s proper time.
+        /// <see cref="RelativisticObject.SetAsTimeSync"/> also sets this.
+        /// Most common use for this is to keep a player controlled <see cref="RelativisticObject"/>
+        /// behaving as one would expect.
+        /// </summary>
         public void SetTimeSyncObject(RelativisticObject relativisticBody)
             => SetTimeSyncObject(_bodies.IndexOf(relativisticBody));
 
@@ -94,6 +103,10 @@ namespace RelativisticEffectsInUnity
 
 
 
+        /// <summary>
+        /// Add a <see cref="RelativisticObject"/> to this system.
+        /// Removing objects is not supported.
+        /// </summary>
         public void AddBody(RelativisticObject body)
         {
             body.SetCurrentSystem(this);
@@ -116,7 +129,7 @@ namespace RelativisticEffectsInUnity
                     if (!visitor.CurrentlyVisiting && visitable.WithinEnterRadius(visitor))
                     {
                         Action<VisitingBody, VisitableBody> leaveCallback = null;
-                        if (IsCurrentTimeSync(visitor.FreeBody))
+                        if (IsCurrentTimeSync(visitor.SystemObject))
                         {
                             // Clock follows the host while visiting, and returns to the visitor on leave if not changed
                             var visitorId = _timeSyncId;
@@ -153,7 +166,7 @@ namespace RelativisticEffectsInUnity
 
         private void FixedUpdate()
         {
-            if (Integrator == null || _bodies.Count <= 0) return;
+            if (_bodies.Count <= 0) return;
 
             if (_bodyStates == null || _bodyStates.Length != _bodies.Count)
             {
@@ -172,7 +185,7 @@ namespace RelativisticEffectsInUnity
             {
                 _bodyIndex[_bodies[i]] = i;
             }
-
+            
             _clockDriver.AdvanceFrame(Time.fixedDeltaTime, _timeSyncId, _bodyStates, dt => StepSubstep(dt, _bodies.Count));
 
             for (int i = 0; i < _bodies.Count; i++)
@@ -188,14 +201,14 @@ namespace RelativisticEffectsInUnity
                 }
             }
 
-            if (futureTrajectory != null && _timeSyncId >= 0)
+            if (TrajectoryPreview != null && _timeSyncId >= 0)
             {
-                futureTrajectory.NextUpdate--;
-                if (futureTrajectory.NextUpdate <= 0)
+                TrajectoryPreview.NextUpdate--;
+                if (TrajectoryPreview.NextUpdate <= 0)
                 {
-                    futureTrajectory.Trajectory = StepBodyTrajectoryBurst(futureTrajectory.Dt, _timeSyncId, futureTrajectory.Steps);
-                    futureTrajectory.UpdateLine();
-                    futureTrajectory.NextUpdate = futureTrajectory.UpdateInterval;
+                    TrajectoryPreview.Trajectory = StepBodyTrajectoryBurst(TrajectoryPreview.Dt, _timeSyncId, TrajectoryPreview.Steps);
+                    TrajectoryPreview.UpdateLine();
+                    TrajectoryPreview.NextUpdate = TrajectoryPreview.UpdateInterval;
                 }
             }
 
@@ -228,8 +241,8 @@ namespace RelativisticEffectsInUnity
             foreach (var visitor in _visitingBodies)
             {
                 if (!visitor.CurrentlyVisiting) continue;
-                if (!_bodyIndex.TryGetValue(visitor.FreeBody, out var v)) continue;
-                if (!_bodyIndex.TryGetValue(visitor.Visiting.Body, out var h)) continue;
+                if (!_bodyIndex.TryGetValue(visitor.SystemObject, out var v)) continue;
+                if (!_bodyIndex.TryGetValue(visitor.CurrentHost.Body, out var h)) continue;
                 _bodyStates[v] = visitor.StepState(_bodyStates[h], dt);
             }
         }

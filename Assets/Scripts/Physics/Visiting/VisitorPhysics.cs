@@ -1,13 +1,23 @@
 
 using UnityEngine;
 
+
+
 namespace RelativisticEffectsInUnity
 {
     public class VisitorPhysics : PhysicsRegionAware
     {
         public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.Both;
-        public RelativisticRigidbody Rigidbody;
+        public RelativisticRigidbody RelativisticBody;
+
+        /// <summary>
+        /// See <see cref="PhysicsRegion.TransformSync"/>.
+        /// </summary>
         public PhysicsRegion.TransformSync TransformSync = PhysicsRegion.TransformSync.SyncWithRegion;
+
+        /// <summary>
+        /// The cloned instance (region or world).
+        /// </summary>
         internal VisitorPhysics OtherInstance;
 
         /// <summary>
@@ -20,11 +30,11 @@ namespace RelativisticEffectsInUnity
 
         protected virtual void Start()
         {
-            if (Rigidbody == null)
+            if (RelativisticBody == null)
             {
-                Rigidbody = GetComponentInChildren<RelativisticRigidbody>();
+                RelativisticBody = GetComponentInChildren<RelativisticRigidbody>();
 
-                if (Rigidbody == null)
+                if (RelativisticBody == null)
                 {
                     Debug.LogWarning($"No {nameof(RelativisticRigidbody)} set or found in {name}");
                     Destroy(this);
@@ -51,8 +61,8 @@ namespace RelativisticEffectsInUnity
             || ((InstanceKind == PhysicsRegion.InstanceKind.Region) && (TransformSync == PhysicsRegion.TransformSync.SyncWithRegion)))
             {
                 OtherInstance.transform.SetPositionAndRotation(transform.position, transform.rotation);
-                OtherInstance.Rigidbody.ProperVelocity = Rigidbody.ProperVelocity;   // double-precision state, no clamp
-                OtherInstance.Rigidbody.AngularVelocity = Rigidbody.AngularVelocity;
+                OtherInstance.RelativisticBody.ProperVelocity = RelativisticBody.ProperVelocity;   // double-precision state, no clamp
+                OtherInstance.RelativisticBody.AngularVelocity = RelativisticBody.AngularVelocity;
             }
         }
     }

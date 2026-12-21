@@ -1,22 +1,26 @@
 
 using Unity.Collections;
 using Unity.Jobs;
-using UnityEngine;
 using Unity.Mathematics;
+using UnityEngine;
+
+
 
 namespace RelativisticEffectsInUnity
 {
     public partial class RelativisticSystem : MonoBehaviour
     {
         [Header("Burst Integration")]
-        public bool UseBurstSolver = true;
         public IntegratorKind BurstIntegrator = IntegratorKind.ImplicitMidpoint;
         public int BurstMaxIterations = 8;
         public double BurstTolerance = 1e-8;
         public double SofteningLength = 0.5;
 
         [Header("Perturbations")]
-        public double PerturbationCutoffRadius = 250.0;
+        [SerializeField, Tooltip("Max distance between objects for perturbations. Does not respect the metric."), Min(0)]
+        private double _perturbationCutoffRadius = 250.0;
+        [SerializeField, Tooltip("Objects with mass below this value do not produce perturbations."), Min(0)]
+        private double _massCutoff = 0.01;
 
         private NativeArray<PhaseState> _states;
         private NativeArray<double4> _externalForces;
@@ -42,6 +46,30 @@ namespace RelativisticEffectsInUnity
 
 
 
+        private KerrKickDriftKickJob CreateJob(
+            double dt,
+            int count,
+            NativeArray<PhaseState> states,
+            NativeArray<double4> externalForces)
+            => new()
+            {
+                Count = count,
+                CentralMass = _centralBody != null ? _centralBody.Mass : 0.0,
+                CentralSpin = _centralBody != null ? _centralBody.Spin : 0.0,
+                Dt = dt,
+                Integrator = BurstIntegrator,
+                MaxIterations = BurstMaxIterations,
+                Tolerance = BurstTolerance,
+                CutoffSq = _perturbationCutoffRadius > 0.0
+                    ? _perturbationCutoffRadius * _perturbationCutoffRadius : 0.0,
+                SofteningSq = SofteningLength * SofteningLength,
+                MassCutoff = _massCutoff > 0.0 ? _massCutoff : 1e12,
+                ExternalForces = externalForces,
+                States = states
+            };
+
+
+
         private void StepAllBodiesBurst(double dt, int count)
         {
             EnsureBuffers(count);
@@ -51,22 +79,7 @@ namespace RelativisticEffectsInUnity
             }
             NativeArray<PhaseState>.Copy(_bodyStates, _states, count);
 
-            new KerrKickDriftKickJob
-            {
-                Count = count,
-                CentralMass = _centralBody != null ? _centralBody.Mass : 0.0,
-                CentralSpin = _centralBody != null ? _centralBody.Spin : 0.0,
-                Dt = dt,
-                Integrator = BurstIntegrator,
-                MaxIterations = BurstMaxIterations,
-                Tolerance = BurstTolerance,
-                CutoffSq = PerturbationCutoffRadius > 0.0
-                    ? PerturbationCutoffRadius * PerturbationCutoffRadius : 0.0,
-                SofteningSq = SofteningLength * SofteningLength,
-                MassCutoff = 10.0,
-                ExternalForces = _externalForces,
-                States = _states
-            }.Schedule().Complete();
+            CreateJob(dt, count, _states, _externalForces).Run();
 
             NativeArray<PhaseState>.Copy(_states, _bodyStates, count);
         }
@@ -77,13 +90,13 @@ namespace RelativisticEffectsInUnity
         {
             if (!_trajectoryState.IsCreated || _states.Length < 1)
             {
-                _trajectoryState.Dispose();
+                if (_trajectoryState.IsCreated) _trajectoryState.Dispose();
                 _trajectoryState = new NativeArray<PhaseState>(1, Allocator.Persistent);
             }
 
             if (!_trajectoryForces.IsCreated || _trajectoryForces.Length < 1)
             {
-                _trajectoryForces.Dispose();
+                if (_trajectoryForces.IsCreated) _trajectoryForces.Dispose();
                 _trajectoryForces = new NativeArray<double4>(1, Allocator.Persistent);
             }
 
@@ -93,22 +106,7 @@ namespace RelativisticEffectsInUnity
             var outState = new PhaseState[1];
             for (int i = 0; i < len; i++)
             {
-                new KerrKickDriftKickJob
-                {
-                    Count = 1,
-                    CentralMass = _centralBody != null ? _centralBody.Mass : 0.0,
-                    CentralSpin = _centralBody != null ? _centralBody.Spin : 0.0,
-                    Dt = dt,
-                    Integrator = BurstIntegrator,
-                    MaxIterations = BurstMaxIterations,
-                    Tolerance = BurstTolerance,
-                    CutoffSq = PerturbationCutoffRadius > 0.0
-                        ? PerturbationCutoffRadius * PerturbationCutoffRadius : 0.0,
-                    SofteningSq = SofteningLength * SofteningLength,
-                    MassCutoff = 10.0,
-                    ExternalForces = _trajectoryForces,
-                    States = _trajectoryState
-                }.Schedule().Complete();
+                CreateJob(dt, 1, _trajectoryState, _trajectoryForces).Run();
 
                 NativeArray<PhaseState>.Copy(_trajectoryState, outState);
 

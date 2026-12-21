@@ -2,6 +2,8 @@
 using Unity.Mathematics;
 using UnityEngine;
 
+
+
 namespace RelativisticEffectsInUnity
 {
     /// <summary>
@@ -9,7 +11,7 @@ namespace RelativisticEffectsInUnity
     /// PhysX holds a derived, speed-capped copy w c. Changes PhysX makes to that copy (contacts, joints)
     /// are read back as impulses on u, so relativistic momentum m c u is exchanged in equal and opposite amounts.
     /// </summary>
-    [RequireComponent(typeof(Rigidbody))]
+    [RequireComponent(typeof(Rigidbody)), DisallowMultipleComponent]
     public class RelativisticRigidbody : PhysicsRegionAware
     {
         public enum VelocityChangeKind
@@ -33,12 +35,13 @@ namespace RelativisticEffectsInUnity
         private double mass = 1.0;
 
         /// <summary>Largest gamma PhysX sees. The state u is not limited by this value.</summary>
-        public double PhysXMaxGamma = FrameTransfer.MaxGamma;
+        private double PhysXMaxGamma => FrameTransfer.MaxGamma;
 
         public VelocityChangeKind VelocityChangeMode = VelocityChangeKind.LabFrame;
 
         /// <summary>Relative velocity change below which a PhysX change is treated as round-off, not a contact.</summary>
-        public double ContactEpsilon = 1e-6;
+        [SerializeField, Min(0), Tooltip("Relative velocity change below which a PhysX change is treated as round-off, not a contact.")]
+        private double ContactEpsilon = 1e-6;
 
         private Rigidbody _rb;
         private double3 _u;

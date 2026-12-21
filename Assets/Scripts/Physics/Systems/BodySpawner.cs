@@ -1,19 +1,70 @@
 
 using System;
 using System.Collections.Generic;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace RelativisticEffectsInUnity
 {
     /// <summary>
-    /// Adds <see cref="RelativisticBodies"/> to a <see cref="RelativisticSystem"/> at scene load.
+    /// Adds <see cref="RelativisticObject"/>s to a <see cref="RelativisticSystem"/> at scene load or other time.
     /// </summary>
+    [RequireComponent(typeof(RelativisticSystem))]
     public class BodySpawner : MonoBehaviour
     {
+        public enum ObjectChoosingStrategy
+        {
+            /// <summary>
+            /// Instantiate each base object in order, looping around when at end.
+            /// </summary>
+            Ordered,
+
+            /// <summary>
+            /// Choose a base object at random, uniformly distributed.
+            /// </summary>
+            Random,
+        }
+
+
+        [Min(0), Tooltip("The maximum number of tries each object gets to create a trajectory.")]
         public int MaxTrajectoryCreationAttemptsPerBody = 8;
-        public int Num = 10;
-        public GameObject BaseBody;
+
+        [Min(0), Tooltip("The number of objects to spawn on top of InitialObjects.")]
+        public int Count = 10;
+
+        [Tooltip("GameObject that gets cloned for spawning objects.")]
+        public List<GameObject> BaseObjects;
+
+        [Tooltip("How the base objects are chosen.")]
+        public ObjectChoosingStrategy ChoosingStrategy = ObjectChoosingStrategy.Ordered;
+
+        [Tooltip("Other objects that are added to the system.")]
         public List<RelativisticObject> InitialObjects;
+
+        [SerializeField, Tooltip("Automatically spawns objects at load if set, otherwise spawns when SpawnBodies is called.")]
+        private bool _spawnAtLoad = true;
+
+
+
+        private void Start()
+        {
+            if (_spawnAtLoad)
+            {
+                SpawnBodies();
+            }
+        }
+
+
+
+        [ContextMenu(nameof(SpawnBodies))]
+        public void SpawnBodies()
+        {
+            var rs = GetComponent<RelativisticSystem>();
+            foreach (var ro in SpawnBodies(rs.Metric, rs))
+            {
+                rs.AddBody(ro);
+            }
+        }
 
 
 
@@ -29,19 +80,19 @@ namespace RelativisticEffectsInUnity
 
         private List<RelativisticObject> SpawnFlatBodies(in Flat metric, RelativisticSystem system)
         {
-            return new List<RelativisticObject>(Num);
+            return new List<RelativisticObject>(Count);
         }
 
 
 
         private List<RelativisticObject> SpawnKerrBodies(in Kerr metric, RelativisticSystem system)
         {
-            var relativisticObjects = new List<RelativisticObject>(Num + InitialObjects.Count);
-            var maxAttempts = Num * MaxTrajectoryCreationAttemptsPerBody;
+            var relativisticObjects = new List<RelativisticObject>(Count + InitialObjects.Count);
+            var maxAttempts = Count * MaxTrajectoryCreationAttemptsPerBody;
             var attempts = 0;
             var i = -1;
 
-            while (relativisticObjects.Count < Num && attempts < maxAttempts)
+            while (relativisticObjects.Count < Count && attempts < maxAttempts)
             {
                 attempts++;
                 i++;
@@ -56,15 +107,29 @@ namespace RelativisticEffectsInUnity
                         continue;
                     }
                 }
+                else if (BaseObjects.Count <= 0)
+                {
+                    break;
+                }
+
+                var M = metric.Mass;
+                var u = UnityEngine.Random.value;
+                var r1 = 10.0 * M; var r2 = 40.0 * M;
+                var r = Math.Cbrt(r1 * r1 * r1 + u * (r2 * r2 * r2 - r1 * r1 * r1));
+
+                var lat = Math.Asin(UnityEngine.Random.Range(-1f, 1f));
+                var psi = UnityEngine.Random.Range(0f, 2f * Mathf.PI);
 
                 var orbitParams = new KerrInitialStateGenerator.OrbitInitParams
                 {
-                    BodyMass = metric.Mass * Probability.Exponential(0.005),
-                    RadiusR0 = metric.Mass * UnityEngine.Random.Range(10.0f, 40.0f),
-                    InclinationRad = UnityEngine.Random.Range(0.0f, 2.0f * Mathf.PI),
-                    AzimuthRad = UnityEngine.Random.Range(0.0f, 2.0f * Mathf.PI),
+                    BodyMass = M * Probability.Exponential(0.005),
+                    RadiusR0 = r,
+                    AzimuthRad = UnityEngine.Random.Range(0f, 2f * Mathf.PI),
+                    LatitudeRad = lat,
+                    InclinationRad = Math.Acos(Math.Cos(psi) * Math.Cos(lat)),
+                    MovingSouth = Math.Sin(psi) < 0.0,
                     SpeedScale = UnityEngine.Random.Range(0.8f, 1.2f),
-                    RadialSpeedOffset = UnityEngine.Random.Range(-0.5f, 0.5f),
+                    RadialSpeedOffset = UnityEngine.Random.Range(-0.3f, 0.3f) * Math.Sqrt(M / r),
                     StartTimeT = 0.0
                 };
 
@@ -75,7 +140,7 @@ namespace RelativisticEffectsInUnity
 
                 if (ro == null)
                 {
-                    var go = Instantiate(BaseBody);
+                    var go = Instantiate(NextBaseObject(i));
                     if (!go.TryGetComponent(out ro))
                     {
                         ro = go.AddComponent<RelativisticObject>();
@@ -90,15 +155,23 @@ namespace RelativisticEffectsInUnity
                 orbit.SpeedScale = orbitParams.SpeedScale;
                 orbit.RadialSpeedOffset = orbitParams.RadialSpeedOffset;
                 orbit.Mass = orbitParams.BodyMass;
+                orbit.DesiredInclinationRad = orbitParams.InclinationRad;
+                orbit.MovingSouth = orbitParams.MovingSouth;
 
-                ro.transform.localPosition = system.transform.worldToLocalMatrix
-                    * ((float)orbitParams.RadiusR0
-                        * new Vector3(Mathf.Cos((float)orbitParams.AzimuthRad), 0.0f, Mathf.Sin((float)orbitParams.AzimuthRad)));
-
+                var pos = KerrInitialStateGenerator.Position(metric, orbitParams.RadiusR0, orbitParams.LatitudeRad, orbitParams.AzimuthRad);
+                ro.transform.localPosition = (float3)pos;
                 relativisticObjects.Add(ro);
             }
 
             return relativisticObjects;
         }
+
+
+
+        private GameObject NextBaseObject(int i) => ChoosingStrategy switch
+        {
+            ObjectChoosingStrategy.Random => BaseObjects[UnityEngine.Random.Range(0, BaseObjects.Count)],
+            ObjectChoosingStrategy.Ordered or _ => BaseObjects[i % BaseObjects.Count],
+        };
     }
 }

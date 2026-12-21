@@ -2,15 +2,29 @@
 using Unity.Mathematics;
 using UnityEngine;
 
+
+
 namespace RelativisticEffectsInUnity
 {
     /// <summary>
     /// Attach to a <see cref="GameObject"/> to have it's physics managed by a <see cref="RelativisticSystem"/>.
     /// </summary>
+    [DisallowMultipleComponent]
     public class RelativisticObject : MonoBehaviour
     {
+        /// <summary>
+        /// <see cref="RelativisticSystem"/> managing this <see cref="RelativisticObject"/>.
+        /// </summary>
         public RelativisticSystem CurrentSystem { get; internal set; }
-        public PhaseState CurrentState { get; internal set; }
+
+        /// <summary>
+        /// Current state, equivalent to <see cref="Trajectory.Current"/>.
+        /// </summary>
+        public PhaseState CurrentState => Trajectory.Current;
+
+        /// <summary>
+        /// History of previous states.
+        /// </summary>
         public readonly StateHistory<PhaseState> Trajectory = new();
 
         public double Mass => CurrentState.mass;
@@ -27,7 +41,7 @@ namespace RelativisticEffectsInUnity
 
 
 
-        public void SetCurrentSystem(RelativisticSystem system)
+        internal void SetCurrentSystem(RelativisticSystem system)
         {
             CurrentSystem = system;
             transform.SetParent(system.transform, true);
@@ -56,6 +70,7 @@ namespace RelativisticEffectsInUnity
 
         private void Update()
         {
+            // Keep the visual position in sync with the state position.
             transform.localPosition = CurrentState.Position3;
         }
 
@@ -64,7 +79,6 @@ namespace RelativisticEffectsInUnity
         public void PushState(PhaseState state)
         {
             Trajectory.Push(state);
-            CurrentState = state;
         }
 
 

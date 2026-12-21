@@ -1,6 +1,8 @@
 
 using Unity.Mathematics;
 
+
+
 namespace RelativisticEffectsInUnity
 {
     /// <summary>Orthonormal tetrad of a host. Contravariant components, orthonormal under g.</summary>
@@ -21,11 +23,13 @@ namespace RelativisticEffectsInUnity
     {
         public const double MaxGamma = 50.0;
 
-        public static double Dot(in double4x4 g, double4 a, double4 b) => math.dot(a, math.mul(g, b));
+        public static double Inner(in double4x4 g, double4 a, double4 b) => math.dot(a, math.mul(g, b));
 
 
 
-        // u^mu from spatial covariant p_i; p_t comes from the mass shell g^{mu nu} p_mu p_nu = -m^2
+        /// <summary>
+        /// u^mu from spatial covariant p_i; p_t comes from the mass shell g^{mu nu} p_mu p_nu = -m^2
+        /// </summary>
         public static double4 FourVelocity(in double4x4 g, double3 pSpatial, double m)
         {
             var gi = math.inverse(g);
@@ -39,16 +43,18 @@ namespace RelativisticEffectsInUnity
 
 
 
-        // Gram-Schmidt the zone's spatial axes against U. Column i of basis = axis i in coordinate components.
+        /// <summary>
+        /// Gram-Schmidt the zone's spatial axes against U. Column i of basis = axis i in coordinate components.
+        /// </summary>
         public static HostFrame BuildFrame(in double4x4 g, double4 U, double3x3 basis)
         {
             var e = new double4[3];
             for (int i = 0; i < 3; i++)
             {
                 var v = new double4(0.0, basis[i]);
-                v += Dot(g, v, U) * U;
-                for (int j = 0; j < i; j++) v -= Dot(g, v, e[j]) * e[j];
-                e[i] = v / math.sqrt(Dot(g, v, v));
+                v += Inner(g, v, U) * U;
+                for (int j = 0; j < i; j++) v -= Inner(g, v, e[j]) * e[j];
+                e[i] = v / math.sqrt(Inner(g, v, v));
             }
             return new HostFrame { U = U, e1 = e[0], e2 = e[1], e3 = e[2] };
         }
@@ -66,8 +72,8 @@ namespace RelativisticEffectsInUnity
 
         public static double3 Relative(in double4x4 g, in HostFrame f, double4 u, out double gamma)
         {
-            gamma = -Dot(g, u, f.U);
-            return new double3(Dot(g, u, f.e1), Dot(g, u, f.e2), Dot(g, u, f.e3)) / gamma;
+            gamma = -Inner(g, u, f.U);
+            return new double3(Inner(g, u, f.e1), Inner(g, u, f.e2), Inner(g, u, f.e3)) / gamma;
         }
 
 
@@ -83,7 +89,7 @@ namespace RelativisticEffectsInUnity
 
         // u^mu components in the host tetrad: (gamma, gamma*w). Computed directly, no division by gamma.
         public static double4 ToTetrad(in double4x4 g, in HostFrame f, double4 u) =>
-            new(-Dot(g, u, f.U), Dot(g, u, f.e1), Dot(g, u, f.e2), Dot(g, u, f.e3));
+            new(-Inner(g, u, f.U), Inner(g, u, f.e1), Inner(g, u, f.e2), Inner(g, u, f.e3));
 
 
 
@@ -115,7 +121,7 @@ namespace RelativisticEffectsInUnity
                 double r2 = (-b - s) / (2.0 * a);
                 foreach (var r in new[] { r1, r2 })
                 {
-                    if (Dot(g, new double4(r, ui), reference) >= 0.0) continue;
+                    if (Inner(g, new double4(r, ui), reference) >= 0.0) continue;
                     if (!found || math.abs(r - u.x) < math.abs(best - u.x)) best = r;
                     found = true;
                 }
@@ -127,8 +133,8 @@ namespace RelativisticEffectsInUnity
                 return true;
             }
 
-            double n = -Dot(g, u, u);
-            if (n > 0.0 && Dot(g, u, reference) < 0.0)
+            double n = -Inner(g, u, u);
+            if (n > 0.0 && Inner(g, u, reference) < 0.0)
             {
                 result = u / math.sqrt(n);
                 return true;
@@ -148,9 +154,9 @@ namespace RelativisticEffectsInUnity
             for (int i = 0; i < 3; i++)
             {
                 var v = src[i];
-                v += Dot(g, v, U) * U;
-                for (int j = 0; j < i; j++) v -= Dot(g, v, e[j]) * e[j];
-                e[i] = v / math.sqrt(Dot(g, v, v));
+                v += Inner(g, v, U) * U;
+                for (int j = 0; j < i; j++) v -= Inner(g, v, e[j]) * e[j];
+                e[i] = v / math.sqrt(Inner(g, v, v));
             }
             return new HostFrame { U = U, e1 = e[0], e2 = e[1], e3 = e[2] };
         }
@@ -167,7 +173,7 @@ namespace RelativisticEffectsInUnity
                                           in double4x4 gNew, double4 UNew)
         {
             var dg = MetricDerivatives(metric, qMid);
-            var gi = math.inverse(metric.Metric(qMid));
+            var gi = math.inverse(metric.Covariant(qMid));
             var moved = new HostFrame
             {
                 U = f.U,
@@ -189,7 +195,7 @@ namespace RelativisticEffectsInUnity
             {
                 var dq = double4.zero;
                 dq[k] = h;
-                dg[k] = (metric.Metric(q + dq) - metric.Metric(q - dq)) / (2.0 * h);
+                dg[k] = (metric.Covariant(q + dq) - metric.Covariant(q - dq)) / (2.0 * h);
             }
             return dg;
         }

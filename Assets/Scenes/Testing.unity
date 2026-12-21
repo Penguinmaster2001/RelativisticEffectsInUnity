@@ -303,12 +303,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BodySpawner
   MaxTrajectoryCreationAttemptsPerBody: 8
-  Num: 20
-  BaseBody: {fileID: 6999633437458791996, guid: 0ca313f10f728bb498d564b9963f055b, type: 3}
+  Count: 100
+  BaseObjects:
+  - {fileID: 6999633437458791996, guid: 0ca313f10f728bb498d564b9963f055b, type: 3}
+  ChoosingStrategy: 0
   InitialObjects:
   - {fileID: 914584728}
   - {fileID: 819089760}
   - {fileID: 1548606229}
+  _spawnAtLoad: 1
 --- !u!114 &341554596
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -321,14 +324,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61ea4a956d39a957a88c0fac7ce521b5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RelativisticSystem
-  UseBurstSolver: 1
   BurstIntegrator: 0
   BurstMaxIterations: 16
   BurstTolerance: 0.00000001
   SofteningLength: 0.5
-  PerturbationCutoffRadius: 250
+  _perturbationCutoffRadius: 250
+  _massCutoff: 0.01
   Spawner: {fileID: 341554595}
-  futureTrajectory: {fileID: 341554599}
+  TrajectoryPreview: {fileID: 341554599}
 --- !u!114 &341554597
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -347,7 +350,6 @@ MonoBehaviour:
   MaxFixedCoordDt: 10
   MaxCoordDtTimeWarp: 100
   MaxTimeDilation: 50
-  MaxSubstepsPerFrame: 1000
   FrameStepTimeBudget: 0.008333333333333333
   SyncTime: 1
 --- !u!120 &341554598
@@ -1489,7 +1491,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CentralBody
   Mass: 10
-  Spin: 11
+  Spin: 10
+  unitsPerGeometricUnit: 1
+  latitudeLines: 12
+  segmentsPerLine: 64
+  horizonColor: {r: 0, g: 1, b: 1, a: 1}
+  ergosphereColor: {r: 1, g: 0.6470588, b: 0, a: 1}
 --- !u!114 &341554601
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1814,6 +1821,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InitialOrbit
   SpeedScale: 1
   RadialSpeedOffset: 0
+  DesiredInclinationRad: 0
   Mass: 0.1
 --- !u!114 &819089764
 MonoBehaviour:
@@ -1859,7 +1867,7 @@ Transform:
   m_GameObject: {fileID: 914584725}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 250, y: 0, z: 0}
+  m_LocalPosition: {x: 60, y: 0, z: 45.57}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1880,6 +1888,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InitialOrbit
   SpeedScale: 1
   RadialSpeedOffset: 0
+  DesiredInclinationRad: 0
   Mass: 0.001
 --- !u!114 &914584728
 MonoBehaviour:
@@ -2446,6 +2455,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InitialOrbit
   SpeedScale: 1
   RadialSpeedOffset: 0
+  DesiredInclinationRad: 0
   Mass: 0.1
 --- !u!114 &1548606229 stripped
 MonoBehaviour:

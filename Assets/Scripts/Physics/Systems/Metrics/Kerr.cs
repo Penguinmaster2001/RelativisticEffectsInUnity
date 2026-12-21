@@ -1,11 +1,19 @@
 
 using Unity.Mathematics;
 
+
+
 namespace RelativisticEffectsInUnity
 {
     /// <summary>
     /// Kerr metric in Kerr-Schild coordinates using double precision and Unity.Mathematics for SIMD.
-    /// Signature (-, +, +, +), g^uv = eta^uv - f * k^u * k^v.
+    /// Signature (-, +, +, +), g^uv = eta^uv - f * k^u * k^v. Where f = 2Mr^3 / (r^4 + a^2z^2), and
+    /// k = [1, (rx + ay) / (r^2 + a^2), (ry - ax) / (r^2 + a^2), z / r]
+    /// and r is defined by
+    /// (x^2 + y^2) / (r^2 + a^2) + z^2 / r^2 = 1, which becomes the radius as a goes to zero.
+    /// 
+    /// a is <see cref="Spin"/>,
+    /// M is <see cref="Mass"/>
     /// </summary>
     public struct Kerr : IMetric
     {
@@ -72,24 +80,16 @@ namespace RelativisticEffectsInUnity
 
 
 
-        public readonly double4x4 Metric(double4 x)
+        public readonly double4x4 Covariant(double4 x)
         {
-            var a = Spin;
-            var z = x.w;
-            var w = math.lengthsq(x.yzw) - a * a;
-            var r = math.sqrt(0.5 * (w + math.sqrt(w * w + 4.0 * a * a * z * z)));
-            var f = 2.0 * Mass * r * r * r / (r * r * r * r + a * a * z * z);
-            var l = new double4(1.0,
-                                (r * x.y + a * x.z) / (r * r + a * a),
-                                (r * x.z - a * x.y) / (r * r + a * a),
-                                z / r);
-            var eta = new double4x4(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
-            return eta + new double4x4(f * l.x * l, f * l.y * l, f * l.z * l, f * l.w * l);
+            var (eta, k, f, _) = EvaluateKernel(x);
+            var fkOuter = f * OuterProduct(k);
+            return eta + fkOuter;
         }
 
 
 
-        public readonly double4x4 InverseMetric(double4 x)
+        public readonly double4x4 Contravariant(double4 x)
         {
             var (eta, k, f, _) = EvaluateKernel(x);
             return eta - f * OuterProduct(k);

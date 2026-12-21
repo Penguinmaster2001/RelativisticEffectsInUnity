@@ -1,9 +1,14 @@
 
-using System.Linq;
 using UnityEngine;
+
+
 
 namespace RelativisticEffectsInUnity
 {
+    /// <summary>
+    /// Demonstration of how physics can work differently inside a <see cref="PhysicsRegion"/>, and how to
+    /// interact with other objects inside the same <see cref="PhysicsRegion"/>.
+    /// </summary>
     public class LocalGravity : PhysicsRegionAware
     {
         public float Radius = 10.0f;
@@ -14,7 +19,7 @@ namespace RelativisticEffectsInUnity
 
         protected override void RegionInstanceFixedUpdate()
         {
-            foreach (var rb in CurrentPhysicsRegion.RegionInstances.Select(ri => ri.Rigidbody).Where(rb => rb != null))
+            foreach (var rb in CurrentPhysicsRegion.Rigidbodies)
             {
                 var dir = transform.position - rb.transform.position;
                 var dist = dir.magnitude;

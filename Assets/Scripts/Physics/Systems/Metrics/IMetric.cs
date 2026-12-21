@@ -1,15 +1,34 @@
 
 using Unity.Mathematics;
-using UnityEngine;
+
+
 
 namespace RelativisticEffectsInUnity
 {
-    // https://github.com/Penguinmaster2001/HamiltonianSolver/blob/main/hamiltonian_solver/src/equation/general_relativity.rs
+    /// <summary>
+    /// Mostly plus.
+    /// </summary>
     public interface IMetric
     {
-        (double4x4 gCov, double4x4 gInv) FullMetric(double4 x) => (Metric(x), InverseMetric(x));
-        double4x4 Metric(double4 x);
-        double4x4 InverseMetric(double4 x);
+        /// <summary>
+        /// Calculates both the Covariant and Contravariant metric tensors. In Kerr-Schild coordinates this saves
+        /// some duplicated work.
+        /// </summary>
+        (double4x4 gCov, double4x4 gInv) FullMetric(double4 x) => (Covariant(x), Contravariant(x));
+
+        /// <summary>
+        /// Metric tensor.
+        /// </summary>
+        double4x4 Covariant(double4 x);
+
+        /// <summary>
+        /// Inverse metric tensor.
+        /// </summary>
+        double4x4 Contravariant(double4 x);
+
+        /// <summary>
+        /// Calculates partials of the Hamiltonian wrt each coordinate.
+        /// </summary>
         double4 MomentumDerivative(double4 x, double4 p);
     }
 }

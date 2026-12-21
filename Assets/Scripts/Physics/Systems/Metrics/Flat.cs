@@ -10,7 +10,7 @@ namespace RelativisticEffectsInUnity
     /// </summary>
     public class Flat : IMetric
     {
-        public double4x4 Metric(double4 x)
+        public double4x4 Covariant(double4 x)
             => new(
                 new(-1.0f, 0.0f, 0.0f, 0.0f),
                 new( 0.0f, 1.0f, 0.0f, 0.0f),
@@ -19,7 +19,7 @@ namespace RelativisticEffectsInUnity
 
 
 
-        public double4x4 InverseMetric(double4 x) => Metric(x);
+        public double4x4 Contravariant(double4 x) => Covariant(x);
 
 
 

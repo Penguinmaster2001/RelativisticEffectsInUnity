@@ -2,19 +2,28 @@
 using Unity.Mathematics;
 using UnityEngine;
 
+
+
 namespace RelativisticEffectsInUnity
 {
+    /// <summary>
+    /// Class that demonstrates how to control an object in both a <see cref="RelativisticSystem"/> and
+    /// a <see cref="PhysicsRegion"/>, and how to use <see cref="PhysicsRegionAware"/> methods.
+    /// </summary>
     [RequireComponent(typeof(VisitorPhysics))]
     public class PlayerThrustController : PhysicsRegionAware
     {
-        public RelativisticObject Body;
+        public RelativisticObject PlayerObject;
         public Transform ReferenceFrame;
         private VisitorPhysics _visitorPhysics;
 
+        [Tooltip("Strength of force.")]
         public double ThrustMagnitude = 0.05;
-        public double VerticalThrustMagnitude = 0.03;
+
+        [Tooltip("If true the thrust will act like a force, if false it will act like an acceleration.")]
         public bool ScaleByBodyMass = true;
 
+        [Tooltip("Angular acceleration when inside a physics region.")]
         public float TurnSpeed;
         public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.Both;
 
@@ -32,10 +41,10 @@ namespace RelativisticEffectsInUnity
             var yaw = Input.GetAxisRaw("Yaw");
             var pitch = Input.GetAxisRaw("Pitch");
 
-            if (_visitorPhysics.Rigidbody != null)
+            if (_visitorPhysics.RelativisticBody != null)
             {
-                _visitorPhysics.Rigidbody.AddRelativeTorque(TurnSpeed * new Vector3(pitch, yaw, 0.0f), ForceMode.Acceleration);
-                _visitorPhysics.Rigidbody.AddForce(GetExternalForce4(false).SpaceF());
+                _visitorPhysics.RelativisticBody.AddRelativeTorque(TurnSpeed * new Vector3(pitch, yaw, 0.0f), ForceMode.Acceleration);
+                _visitorPhysics.RelativisticBody.AddForce(GetExternalForce4(false).SpaceF());
             }
         }
 
@@ -48,7 +57,7 @@ namespace RelativisticEffectsInUnity
 
             ReferenceFrame.transform.Rotate(180.0f * Time.fixedDeltaTime * new Vector3(pitch, yaw, 0.0f), Space.Self);
 
-            Body.ExternalForce = GetExternalForce4();
+            PlayerObject.ExternalForce = GetExternalForce4();
         }
 
 
@@ -58,8 +67,8 @@ namespace RelativisticEffectsInUnity
             var massScale = 1.0;
             if (scaleByBodyMass ?? ScaleByBodyMass)
             {
-                if (Body == null) return double4.zero;
-                massScale = Body.Mass > 1e-12 ? Body.Mass : 1.0;
+                if (PlayerObject == null) return double4.zero;
+                massScale = PlayerObject.Mass > 1e-12 ? PlayerObject.Mass : 1.0;
             }
 
             var basis = ReferenceFrame != null
@@ -82,12 +91,7 @@ namespace RelativisticEffectsInUnity
 
             worldDir.Normalize();
 
-            var mag = (Mathf.Abs(forward) > 0.01f || Mathf.Abs(right) > 0.01f)
-                ? ThrustMagnitude
-                : VerticalThrustMagnitude;
-
-
-            var force3 = new double3(worldDir.x, worldDir.y, worldDir.z) * (mag * massScale);
+            var force3 = new double3(worldDir.x, worldDir.y, worldDir.z) * (ThrustMagnitude * massScale);
             return new(0.0, force3.x, force3.y, force3.z);
         }
     }

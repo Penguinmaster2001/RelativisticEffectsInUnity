@@ -6,7 +6,7 @@ using System.Collections.Generic;
 namespace RelativisticEffectsInUnity
 {
     /// <summary>
-    /// Simple circular buffer of history states.
+    /// Simple circular buffer of history states. Default length is 512.
     /// </summary>
     [Serializable]
     public class StateHistory<T>: IEnumerable<T>
@@ -28,10 +28,8 @@ namespace RelativisticEffectsInUnity
 
 
         /// <summary>
-        /// Get or set the ith prev state
+        /// Get or set the ith prev state. Index 0 is always the most recent.
         /// </summary>
-        /// <param name="i"></param>
-        /// <returns></returns>
         public T this[int i]
         {
             get => _history[(_history.Length + _cur - i) % _history.Length];
@@ -69,7 +67,6 @@ namespace RelativisticEffectsInUnity
 
         public void Clear()
         {
-            // TODO: proper trajectory history
             // NOP
         }
     }

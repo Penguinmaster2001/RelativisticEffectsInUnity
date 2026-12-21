@@ -24,7 +24,7 @@ namespace RelativisticEffectsInUnity
         {
             if (Metric is Kerr kerr) return kerr.CoordinateTimeRhs(in state);
 
-            var g_inv = Metric.InverseMetric(state.q);
+            var g_inv = Metric.Contravariant(state.q);
 
             var dq = math.mul(g_inv, state.p) / state.p[0];
             var dp = Metric.MomentumDerivative(state.q, state.p);

@@ -1,4 +1,5 @@
 
+using System;
 using System.Collections.Generic;
 using Unity.Mathematics;
 using UnityEngine;
@@ -20,6 +21,8 @@ namespace RelativisticEffectsInUnity
             /// <summary>Fermi-Walker transport along the host worldline. Axes stay fixed relative to gyroscopes.</summary>
             ParallelTransport,
         }
+
+        
 
         /// <summary>Radius in system coordinate units.</summary>
         public float VisitRadius;
@@ -136,7 +139,8 @@ namespace RelativisticEffectsInUnity
             if (Physics != null)
             {
                 var dTau = 0.5 * (prevHost.dtaudt + newHost.dtaudt) * dtCoord;
-                Physics.Simulate(dTau / SysTimePerSecond);
+                // Time can flow backward, but Unity does not support this.
+                Physics.Simulate(Math.Abs(dTau / SysTimePerSecond));
             }
         }
 
@@ -172,6 +176,14 @@ namespace RelativisticEffectsInUnity
             {
                 Physics.Remove(body.VisitorPhysics);
             }
+        }
+
+
+
+        private void OnDrawGizmos()
+        {
+            Gizmos.color = Color.azure;
+            Gizmos.DrawWireSphere(transform.position, VisitRadius);
         }
     }
 }

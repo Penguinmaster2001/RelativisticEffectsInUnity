@@ -1,6 +1,8 @@
 
 using UnityEngine;
 
+
+
 namespace RelativisticEffectsInUnity
 {
     /// <summary>
@@ -26,6 +28,10 @@ namespace RelativisticEffectsInUnity
         /// <see langword="null"/> if not inside a physics region.
         /// </summary>
         public PhysicsRegion CurrentPhysicsRegion { get; private set; } = null;
+
+        /// <summary>
+        /// The speed of light in the current physics region, or 1 if outside of a physics region.
+        /// </summary>
         public double SpeedOfLight => CurrentPhysicsRegion != null ? CurrentPhysicsRegion.SpeedOfLight : 1.0;
 
         /// <summary>
@@ -64,6 +70,8 @@ namespace RelativisticEffectsInUnity
             {
                 OnEnterPhysicsRegion();
             }
+
+            OnEnterPhysicsRegionAlways();
         }
 
 
@@ -77,7 +85,7 @@ namespace RelativisticEffectsInUnity
 
 
 
-        protected virtual void FixedUpdate()
+        private void FixedUpdate()
         {
             if (ShouldBeActive)
             {
@@ -90,12 +98,14 @@ namespace RelativisticEffectsInUnity
                         WorldInstanceFixedUpdate();
                         break;
                 }
+                ActiveFixedUpdate();
             }
+            AlwaysFixedUpdate();
         }
 
 
 
-        protected virtual void Update()
+        private void Update()
         {
             if (ShouldBeActive)
             {
@@ -108,7 +118,9 @@ namespace RelativisticEffectsInUnity
                         WorldInstanceUpdate();
                         break;
                 }
+                ActiveUpdate();
             }
+            AlwaysUpdate();
         }
 
 
@@ -126,21 +138,62 @@ namespace RelativisticEffectsInUnity
         protected virtual void OnEnterPhysicsRegion() { }
 
         /// <summary>
+        /// See <see cref="OnEnterPhysicsRegion"/>, but always called.
+        /// </summary>
+        protected virtual void OnEnterPhysicsRegionAlways() { }
+
+        /// <summary>
         /// Called immediately before exiting a physics region. In particular, members <see cref="CurrentPhysicsRegion"/>,
         /// <see cref="InPhysicsRegion"/>, <see cref="ShouldBeActive"/>, and <see cref="InstanceKind"/> remain set.
         /// 
         /// This method is called on the World instance before the Region instance.
+        /// 
+        /// This method is always called, the region instance will be destroyed soon after this call.
         /// </summary>
         protected virtual void OnExitPhysicsRegion() { }
 
 
 
+        /// <summary>
+        /// Called every fixed update on only the region instance if <see cref="ShouldBeActive"/>.
+        /// </summary>
         protected virtual void RegionInstanceFixedUpdate() { }
+
+        /// <summary>
+        /// Called every fixed update on only the world instance if <see cref="ShouldBeActive"/>.
+        /// </summary>
         protected virtual void WorldInstanceFixedUpdate() { }
 
+        /// <summary>
+        /// Called every fixed update if <see cref="ShouldBeActive"/>.
+        /// </summary>
+        protected virtual void ActiveFixedUpdate() { }
+
+        /// <summary>
+        /// Called every fixed update.
+        /// </summary>
+        protected virtual void AlwaysFixedUpdate() { }
 
 
+
+        /// <summary>
+        /// Called every update on only the region instance if <see cref="ShouldBeActive"/>.
+        /// </summary>
         protected virtual void RegionInstanceUpdate() { }
+
+        /// <summary>
+        /// Called every update on only the world instance if <see cref="ShouldBeActive"/>.
+        /// </summary>
         protected virtual void WorldInstanceUpdate() { }
+
+        /// <summary>
+        /// Called every update if <see cref="ShouldBeActive"/>.
+        /// </summary>
+        protected virtual void ActiveUpdate() { }
+
+        /// <summary>
+        /// Called every update.
+        /// </summary>
+        protected virtual void AlwaysUpdate() { }
     }
 }
