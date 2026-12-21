@@ -52,8 +52,12 @@ namespace RelativisticEffectsInUnity
 
         protected override void WorldInstanceFixedUpdate()
         {
-            var yaw = Input.GetAxisRaw("Yaw");
-            var pitch = Input.GetAxisRaw("Pitch");
+            var yaw = 0.0f;
+            if (Input.GetKey(KeyCode.RightArrow)) yaw += 1.0f;
+            if (Input.GetKey(KeyCode.LeftArrow)) yaw -= 1.0f;
+            var pitch = 0.0f;
+            if (Input.GetKey(KeyCode.UpArrow)) pitch += 1.0f;
+            if (Input.GetKey(KeyCode.DownArrow)) pitch -= 1.0f;
 
             ReferenceFrame.transform.Rotate(180.0f * Time.fixedDeltaTime * new Vector3(pitch, yaw, 0.0f), Space.Self);
 
