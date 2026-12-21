@@ -1,5 +1,7 @@
 
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 
 
 
@@ -13,7 +15,7 @@ namespace RelativisticEffectsInUnity
         public override PhysicsRegion.ActivationKind ActivationKind => PhysicsRegion.ActivationKind.OnlyRegion;
 
 
-    
+
         protected override void Start()
         {
             base.Start();
@@ -24,7 +26,7 @@ namespace RelativisticEffectsInUnity
 
 
 
-    #if UNITY_EDITOR
+#if UNITY_EDITOR
     [CustomEditor(typeof(PhysicsRegionRoot))]
     public class PhysicsRegionRootEditor : Editor
     {
@@ -35,5 +37,5 @@ namespace RelativisticEffectsInUnity
             serializedObject.ApplyModifiedProperties();
         }
     }
-    #endif
+#endif
 }

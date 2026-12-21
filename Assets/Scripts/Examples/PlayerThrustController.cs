@@ -75,8 +75,12 @@ namespace RelativisticEffectsInUnity
                 ? ReferenceFrame
                 : (Camera.main != null ? Camera.main.transform : transform);
 
-            var forward = Input.GetAxisRaw("Vertical");
-            var right = Input.GetAxisRaw("Horizontal");
+            var forward = 0.0f;
+            if (Input.GetKey(KeyCode.W)) forward += 1.0f;
+            if (Input.GetKey(KeyCode.S)) forward -= 1.0f;
+            var right = 0.0f;
+            if (Input.GetKey(KeyCode.D)) right += 1.0f;
+            if (Input.GetKey(KeyCode.A)) right -= 1.0f;
 
             var up = 0f;
             if (Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.Space)) up += 1f;

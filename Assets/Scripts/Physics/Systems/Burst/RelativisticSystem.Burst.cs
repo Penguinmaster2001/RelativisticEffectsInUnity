@@ -33,13 +33,13 @@ namespace RelativisticEffectsInUnity
         {
             if (!_states.IsCreated || _states.Length < count)
             {
-                _states.Dispose();
+                if (_states.IsCreated) _states.Dispose();
                 _states = new NativeArray<PhaseState>(Mathf.Max(16, count), Allocator.Persistent);
             }
 
             if (!_externalForces.IsCreated || _externalForces.Length < count)
             {
-                _externalForces.Dispose();
+                if (_externalForces.IsCreated) _externalForces.Dispose();
                 _externalForces = new NativeArray<double4>(Mathf.Max(16, count), Allocator.Persistent);
             }
         }
@@ -88,7 +88,7 @@ namespace RelativisticEffectsInUnity
 
         private PhaseState[] StepBodyTrajectoryBurst(double dt, int id, int len)
         {
-            if (!_trajectoryState.IsCreated || _states.Length < 1)
+            if (!_trajectoryState.IsCreated || _trajectoryState.Length < 1)
             {
                 if (_trajectoryState.IsCreated) _trajectoryState.Dispose();
                 _trajectoryState = new NativeArray<PhaseState>(1, Allocator.Persistent);
