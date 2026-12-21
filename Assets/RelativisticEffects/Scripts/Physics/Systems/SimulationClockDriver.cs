@@ -9,10 +9,10 @@ namespace RelativisticEffectsInUnity
 {
     public class SimulationClockDriver : MonoBehaviour
     {
-        [Tooltip("d coordinate time / d real time at TimeWarp = 1, negative values reverse motion.")]
+        [Min(0), Tooltip("d coordinate time / d real time at TimeWarp = 1.")]
         public double BaseTimeScale = 10.0;
 
-        [Tooltip("Time scale on top of BaseTimeScale. Use this for speeding up or slowing down time while playing. Negative values reverse motion, zero pauses the simulation.")]
+        [Min(0), Tooltip("Time scale on top of BaseTimeScale. Use this for speeding up or slowing down time while playing. Zero pauses the simulation.")]
         public double TimeWarp = 1.0;
 
         [Min(0), Tooltip("Timestep when TimeWarp = 1.0")]

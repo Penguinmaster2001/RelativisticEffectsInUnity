@@ -29,7 +29,7 @@ namespace RelativisticEffectsInUnity
         public float VisitLeaveBuffer;
 
         /// <summary>Speed of light in region units (Unity world units) per region second.</summary>
-        public double SpeedOfLight = 1000.0;
+        public double SpeedOfLight = 100.0;
 
         /// <summary>Optional. Region axes are this transform's axes. If null, region axes are the Unity world axes.</summary>
         public Transform Basis;

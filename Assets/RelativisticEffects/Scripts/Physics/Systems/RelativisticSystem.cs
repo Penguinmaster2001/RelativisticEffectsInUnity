@@ -35,11 +35,6 @@ namespace RelativisticEffectsInUnity
         public Kerr Metric => _centralBody.Metric;
 
         /// <summary>
-        /// Loads the system with <see cref="RelativisticObjects"/> at scene load.
-        /// </summary>
-        public BodySpawner Spawner;
-
-        /// <summary>
         /// Displays an estimated future trajectory of the current time sync object.
         /// </summary>
         public FutureTrajectory TrajectoryPreview;

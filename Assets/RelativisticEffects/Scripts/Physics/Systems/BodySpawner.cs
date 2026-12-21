@@ -87,12 +87,13 @@ namespace RelativisticEffectsInUnity
 
         private List<RelativisticObject> SpawnKerrBodies(in Kerr metric, RelativisticSystem system)
         {
-            var relativisticObjects = new List<RelativisticObject>(Count + InitialObjects.Count);
-            var maxAttempts = Count * MaxTrajectoryCreationAttemptsPerBody;
+            var totalCount = Count + InitialObjects.Count;
+            var relativisticObjects = new List<RelativisticObject>(totalCount);
+            var maxAttempts = totalCount * MaxTrajectoryCreationAttemptsPerBody;
             var attempts = 0;
             var i = -1;
 
-            while (relativisticObjects.Count < Count && attempts < maxAttempts)
+            while (relativisticObjects.Count < totalCount && attempts < maxAttempts)
             {
                 attempts++;
                 i++;
